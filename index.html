@@ -1,0 +1,1250 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="썰 보관함">
+<meta name="theme-color" content="#ffffff">
+<title>썰 보관함</title>
+<style>
+:root{--bg:#f4f5f7;--panel:#fff;--line:#e3e6ea;--text:#1d2025;--muted:#6b7280;--accent:#3d5afe;--chatbg:#c7d5e3;--mine:#ffe14d;--danger:#d93025}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px;display:flex;flex-direction:column}
+button,input,select,textarea{font:inherit;color:inherit}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{font-weight:800;font-size:17px}
+.brand span{color:var(--accent)}
+.top-actions{display:flex;gap:6px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 11px;cursor:pointer;white-space:nowrap;font-size:13px}
+.btn:hover{background:#f0f2f5}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.danger{color:var(--danger)}
+.btn.on{background:#e8ecff;border-color:var(--accent);color:var(--accent)}
+.link{background:none;border:0;color:var(--accent);cursor:pointer;padding:4px;text-decoration:underline;font-size:13px}
+.layout{flex:1;display:flex;min-height:0}
+.side{width:280px;flex-shrink:0;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;border:0;background:none;padding:10px;cursor:pointer;border-bottom:2px solid transparent;color:var(--muted);font-weight:600}
+.tabs button.on{color:var(--text);border-bottom-color:var(--accent)}
+.side-list{flex:1;overflow:auto;padding:8px}
+.item{display:block;width:100%;text-align:left;border:0;background:none;border-radius:8px;padding:9px 10px;cursor:pointer}
+.item:hover{background:#f3f4f6}
+.item.on{background:#e8ecff}
+.item b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item small{color:var(--muted);font-size:12px}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.chip{font-size:11px;background:#eef1f5;border-radius:99px;padding:1px 7px;color:#4b5563}
+.drop{margin:8px;border:2px dashed #cfd5dd;border-radius:12px;padding:14px;text-align:center;transition:.15s}
+.drop p{margin:0 0 8px;font-size:13px}
+body.dragging .drop{border-color:var(--accent);background:#f2f4ff}
+.note{margin:0 12px 12px;font-size:12px;color:var(--muted)}
+.muted{color:var(--muted);font-size:13px}
+main{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+.empty{margin:auto;max-width:560px;padding:32px;line-height:1.65}
+.empty h2{margin-top:0}
+.empty ol,.empty ul{padding-left:20px}
+.empty .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-top:14px}
+.bar{background:var(--panel);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.bar-title{flex:1;min-width:180px}
+.bar-title h2{margin:0;font-size:17px}
+.bar-title small{color:var(--muted)}
+.bar-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.field{display:flex;align-items:center;gap:6px;font-size:13px}
+.field.need select{outline:2px solid #ff9800}
+select,.input,input[type=date],input[type=number]{border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:#fff;font-size:13px}
+.input{width:100%}
+.searchrow{display:flex;gap:6px;width:100%}
+.searchrow .input{flex:1}
+.seg{display:flex;gap:4px;flex-wrap:wrap;width:100%;align-items:center}
+.banner{background:#fff8d6;border-bottom:1px solid #f0e2a0;padding:8px 16px;font-size:13px;display:flex;gap:10px;align-items:center}
+.chatwrap{flex:1;display:flex;min-height:0;position:relative}
+.msgs{flex:1;overflow:auto;background:var(--chatbg);padding:12px 16px 24px}
+.results{width:300px;flex-shrink:0;background:var(--panel);border-left:1px solid var(--line);overflow:auto}
+.res-head{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel)}
+.res{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #f0f1f3;background:none;padding:8px 12px;cursor:pointer}
+.res:hover{background:#f6f7f9}
+.res small{display:block;color:var(--muted);font-size:11px}
+.res span{font-size:13px}
+mark{background:#ffd54a;border-radius:2px;padding:0 1px}
+mark.nm{background:#d9ccff}
+.day{text-align:center;margin:14px 0 10px}
+.day span{background:rgba(0,0,0,.16);color:#fff;font-size:12px;padding:3px 12px;border-radius:99px}
+.sys{text-align:center;font-size:12px;color:#4a5563;background:rgba(255,255,255,.5);margin:6px auto;padding:3px 10px;border-radius:8px;width:fit-content;max-width:80%}
+.edge,.sentinel,.gap{text-align:center;color:#5d6b7a;font-size:12px;padding:8px}
+.msg{display:flex;gap:8px;margin-top:8px;border-radius:8px;padding:1px 4px}
+.msg.cont{margin-top:3px}
+.avatar{width:36px;height:36px;border-radius:13px;flex-shrink:0;display:grid;place-items:center;color:#fff;font-weight:700;font-size:14px}
+.msg.cont .avatar{visibility:hidden;height:0}
+.body{min-width:0;max-width:72%}
+.name{font-size:12px;color:#38424d;margin-bottom:3px}
+.row{display:flex;align-items:flex-end;gap:5px}
+.bubble{background:#fff;border-radius:4px 14px 14px 14px;padding:7px 10px;white-space:pre-wrap;word-break:break-word;line-height:1.45}
+.msg.cont .bubble{border-radius:14px}
+.time{font-size:10.5px;color:#4f5b67;flex-shrink:0}
+.msg.me{justify-content:flex-end}
+.msg.me .row{flex-direction:row-reverse}
+.msg.me .bubble{background:var(--mine);border-radius:14px 4px 14px 14px}
+.msg.me.cont .bubble{border-radius:14px}
+.msg.me .body{display:flex;flex-direction:column;align-items:flex-end}
+.bubble a{color:#1a56c4}
+.msgs.selecting .msg,.msgs.selecting .sys{cursor:pointer}
+.msgs.selecting .msg:hover{background:rgba(255,255,255,.35)}
+.sel{background:rgba(61,90,254,.18)!important;box-shadow:inset 3px 0 0 var(--accent)}
+.flash{animation:flash 2.2s}
+@keyframes flash{0%,40%{background:rgba(255,213,74,.85)}100%{background:transparent}}
+/* 썰 모아보기 */
+.card{background:rgba(255,255,255,.4);border:1px solid rgba(255,255,255,.7);border-radius:14px;padding:10px 12px 12px;margin:0 auto 16px;max-width:760px}
+.card-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:2px 4px 4px}
+.card-head small{color:#44505c}
+.badge{font-size:11px;border-radius:99px;padding:1px 8px;background:#2e7d32;color:#fff}
+.badge.skip{background:#7b8794}
+.fold,.more{display:block;margin:8px auto;border:1px dashed rgba(0,0,0,.25);background:rgba(255,255,255,.5);border-radius:99px;padding:3px 14px;font-size:12px;color:#44505c;cursor:pointer}
+.fold:hover,.more:hover{background:#fff}
+.card .msg,.card .sys{cursor:pointer}
+.card .msg:hover{background:rgba(255,255,255,.35)}
+.msg.off,.sys.off{opacity:.38;filter:grayscale(1)}
+.msg.anchor .bubble{outline:2px solid var(--accent);outline-offset:1px}
+/* 이미지 보관함 */
+.gal-wrap{flex:1;overflow:auto;padding:12px}
+.gal{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;max-width:900px;margin:0 auto}
+.ph{position:relative;aspect-ratio:1/1;border:0;padding:0;background:#dde1e6;cursor:pointer;overflow:hidden;display:block}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph .cap{position:absolute;left:0;right:0;bottom:0;padding:16px 7px 5px;font-size:11.5px;color:#fff;text-align:left;background:linear-gradient(transparent,rgba(0,0,0,.65));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph:hover img{filter:brightness(.92)}
+.folder-row{display:flex;align-items:center;gap:4px}
+.folder-row .item{flex:1}
+.viewer{position:fixed;inset:0;background:rgba(10,12,16,.94);z-index:55;display:flex;flex-direction:column;color:#fff}
+.vw-top,.vw-bottom{display:flex;gap:6px;align-items:center;padding:10px 14px;flex-wrap:wrap}
+.vw-main{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 8px}
+.vw-main img{max-width:calc(100% - 100px);max-height:100%;object-fit:contain}
+.vw-nav{background:rgba(255,255,255,.12);border:0;color:#fff;font-size:30px;width:44px;height:64px;border-radius:10px;cursor:pointer;flex-shrink:0}
+.vw-nav:disabled{opacity:.2;cursor:default}
+.vw-bottom textarea{flex:1;min-width:200px;border-radius:8px;border:0;padding:8px 10px;resize:none;background:#fff;color:#111}
+.viewer .btn{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#fff}
+.viewer .btn:hover{background:rgba(255,255,255,.22)}
+.viewer .btn.primary{background:var(--accent);border-color:var(--accent)}
+.viewer select{background:#fff;color:#111}
+.card-foot{display:flex;gap:6px;align-items:center;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}
+.card-foot small{flex:1;color:#44505c;min-width:160px;font-size:12px}
+.rv-empty{max-width:520px;margin:40px auto;background:rgba(255,255,255,.6);border-radius:14px;padding:20px;line-height:1.6}
+.story-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px}
+.memo{background:#fffbe6;border-bottom:1px solid #f0e2a0;padding:8px 16px;font-size:13px;white-space:pre-wrap}
+.modal{position:fixed;inset:0;background:rgba(15,20,30,.45);display:grid;place-items:center;z-index:50;padding:16px}
+.modal-card{background:#fff;border-radius:14px;padding:20px;width:min(460px,100%);max-height:90vh;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.modal-card h3{margin:0}
+.modal-card label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}
+.modal-card label small{font-weight:400;color:var(--muted);font-size:12px}
+.modal-card label.check{flex-direction:row;align-items:flex-start;gap:8px;font-weight:400}
+.preview{background:#f4f5f7;border-radius:8px;padding:8px 10px;font-size:12px;display:flex;flex-direction:column;gap:3px}
+.modal-actions{display:flex;justify-content:flex-end;gap:6px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(20px);background:#1f2937;color:#fff;padding:9px 16px;border-radius:10px;opacity:0;transition:.2s;pointer-events:none;z-index:60;font-size:13px}
+#toast.show{opacity:1;transform:translateX(-50%)}
+#btnHome{display:none}
+@media(max-width:760px){
+  /* 핸드폰: 목록과 내용을 한 화면씩 번갈아 보여 줘요 */
+  .top{padding:8px 10px}
+  .brand{white-space:nowrap;font-size:16px}
+  .top .btn{padding:5px 8px;font-size:12px}
+  #btnHome{display:inline-flex}
+  body:not(.viewing) #btnHome{display:none}
+  .layout{flex-direction:column}
+  .side{width:auto;flex:1;border-right:0}
+  body.viewing .side{display:none}
+  body:not(.viewing) main{display:none}
+  .bar{padding:8px 10px}
+  .msgs{padding:10px 8px 20px}
+  .gal-wrap{padding:4px}
+  .results{position:absolute;inset:0 0 0 auto;width:85%;box-shadow:-4px 0 16px rgba(0,0,0,.15)}
+  .body{max-width:85%}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">썰 <span>보관함</span></div>
+  <div class="top-actions">
+    <button class="btn" id="btnHome">☰ 목록</button>
+    <button class="btn" id="btnSettings">썰 찾기 설정</button>
+    <button class="btn" id="btnBackup" title="대화방, 썰, 이미지, 설정을 모두 JSON 파일 하나로 저장해요">전체 백업 저장</button>
+    <label class="btn" title="저장해 둔 백업 파일을 불러와요">백업 불러오기<input type="file" id="restoreInput" hidden></label>
+  </div>
+</header>
+<div class="layout">
+  <aside class="side">
+    <div class="tabs">
+      <button data-tab="chats" class="on">대화방</button>
+      <button data-tab="stories">썰 <span id="storyCount"></span></button>
+      <button data-tab="images">이미지 <span id="imageCount"></span></button>
+    </div>
+    <div id="sideChats" class="side-list"></div>
+    <div id="sideStories" class="side-list" hidden>
+      <input id="storyFilter" class="input" placeholder="제목·태그로 찾기">
+      <div id="storyList" style="margin-top:6px"></div>
+    </div>
+    <div id="sideImages" class="side-list" hidden></div>
+    <div class="drop" id="drop">
+      <p><b>카톡 대화 파일(.txt)</b>을<br>여기에 끌어다 놓거나</p>
+      <label class="btn primary">파일 고르기<input type="file" id="fileInput" accept=".txt,text/plain" multiple hidden></label>
+      <div><button class="link" id="btnSample">예시 대화로 해보기</button></div>
+    </div>
+    <div class="drop" id="dropImg" hidden>
+      <p><b>이미지</b>를 여기에<br>끌어다 놓거나</p>
+      <label class="btn primary">이미지 고르기<input type="file" id="imgInput" accept="image/*" multiple hidden></label>
+      <p class="muted" style="margin:8px 0 0;font-size:12px">지금 보고 있는 폴더에 들어가요.</p>
+    </div>
+    <p class="note">🔒 파일은 이 브라우저 안에서만 처리되고 어디에도 올라가지 않아요.</p>
+  </aside>
+  <main id="main"></main>
+</div>
+<div id="viewer" class="viewer" hidden></div>
+<div id="modal" class="modal" hidden></div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ---------- 작은 도구들 ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const WEEK = '일월화수목금토';
+function fmtDay(d){ const [y,m,dd] = d.split('-').map(Number); return `${y}년 ${m}월 ${dd}일 ${WEEK[new Date(y,m-1,dd).getDay()]}요일`; }
+function fmtShort(d){ const [y,m,dd] = d.split('-').map(Number); return `${y}.${m}.${dd}`; }
+function fmtTime(t){ if(!t) return ''; let [h,m] = t.split(':').map(Number); return `${h<12?'오전':'오후'} ${h%12||12}:${pad(m)}`; }
+function chatRange(msgs){ return msgs.length ? `${fmtShort(msgs[0].d)} ~ ${fmtShort(msgs[msgs.length-1].d)}` : ''; }
+function color(name){ let h = 0; for (const ch of name) h = (h*31 + ch.charCodeAt(0)) % 360; return `hsl(${h} 45% 58%)`; }
+function reEsc(s){ return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+// HTML 태그는 건드리지 않고 글자 부분에만 표시
+function markIn(html, re, cls){ return html.split(/(<[^>]+>)/).map(p => p.startsWith('<') ? p : p.replace(re, m => `<mark${cls ? ` class="${cls}"` : ''}>${m}</mark>`)).join(''); }
+function highlight(htmlText, q){ return q ? markIn(htmlText, new RegExp(reEsc(esc(q)), 'gi')) : htmlText; }
+function linkify(htmlText){ return htmlText.replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`); }
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); }
+function download(name, text, type='text/plain'){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(Array.isArray(text) ? text : [text], {type: type + ';charset=utf-8'}));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+async function copyText(text){
+  try { await navigator.clipboard.writeText(text); }
+  catch { const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+  toast('복사했어요');
+}
+function lowerBound(M, d){ let lo = 0, hi = M.length; while(lo < hi){ const mid = (lo+hi) >> 1; if(M[mid].d < d) lo = mid+1; else hi = mid; } return lo; }
+const splitList = v => v.split(',').map(t => t.trim().replace(/^#/, '')).filter(Boolean);
+
+/* ---------- 저장소 (브라우저 IndexedDB) ---------- */
+const STORES = ['chats', 'stories', 'meta', 'images', 'folders'];
+const DB = {
+  db: null, mem: null,
+  open(){ return new Promise((res, rej) => {
+    const r = indexedDB.open('ssul-archive', 3);
+    r.onupgradeneeded = () => { const d = r.result; for (const s of STORES) if (!d.objectStoreNames.contains(s)) d.createObjectStore(s, {keyPath: 'id'}); };
+    // 옛날 버전이 다른 탭에 열려 있으면 저장소를 새 버전으로 바꿀 수 없어서 기다려야 해요
+    const blocked = () => { if (this.db || r.readyState === 'done') return; $('#main').innerHTML = `<div class="empty"><h2>⚠️ 다른 탭을 먼저 닫아 주세요</h2>
+      <p>썰 보관함이 <b>다른 탭이나 창에서 열려 있어서</b> 새 버전으로 바꾸지 못하고 있어요.<br>
+      다른 썰 보관함 탭을 모두 닫으면 이 화면이 저절로 이어서 열려요. (안 되면 이 탭을 새로고침해 주세요)</p>
+      <p class="muted">저장해 둔 대화, 썰은 그대로 있어요.</p></div>`; };
+    r.onblocked = blocked;
+    setTimeout(blocked, 1500);   // 브라우저가 알려 주지 않을 때를 대비해요
+    r.onsuccess = () => {
+      this.db = r.result;
+      // 나중에 더 새 버전이 다른 탭에서 열리면 이 탭이 길을 비켜 줘요
+      this.db.onversionchange = () => { this.db.close(); this.db = null; toast('다른 탭에서 새 버전이 열려서 이 탭은 멈췄어요. 새로고침해 주세요.'); };
+      res();
+    };
+    r.onerror = () => rej(r.error);
+  }); },
+  useMemory(){ this.mem = {}; for (const s of STORES) this.mem[s] = new Map(); },
+  tx(store, mode, fn){ return new Promise((res, rej) => {
+    if (!this.db) return rej(new Error('저장소가 아직 안 열렸어요. 다른 썰 보관함 탭을 닫고 새로고침해 주세요.'));
+    const t = this.db.transaction(store, mode); const req = fn(t.objectStore(store));
+    t.oncomplete = () => res(req && req.result); t.onerror = () => rej(t.error);
+  }); },
+  async all(s){ return this.mem ? [...this.mem[s].values()] : this.tx(s, 'readonly', st => st.getAll()); },
+  async get(s, id){ return this.mem ? this.mem[s].get(id) : this.tx(s, 'readonly', st => st.get(id)); },
+  async put(s, v){ return this.mem ? this.mem[s].set(v.id, v) : this.tx(s, 'readwrite', st => st.put(v)); },
+  async del(s, id){ return this.mem ? this.mem[s].delete(id) : this.tx(s, 'readwrite', st => st.delete(id)); },
+};
+
+/* ---------- 썰 찾기 설정 ---------- */
+const DEFAULTS = {
+  names: ['도현', '유민', '혀뉴'],
+  tones: ['같아요', '같음', '같음요', '좋을듯', '조을듯', '할듯', '할 듯', '할듯요', '줄듯', '좋겠다', '좋겟다', '조켓다',
+    '것 같', '것같', '보고싶', '보고 싶', '했으면', '걔', '둘이', '만약에'],
+  gap: 20, ctx: 2, slim: false, hours: 6, v: 3,
+};
+const TONES_V3 = ['같아요', '같음', '같음요', '좋을듯', '조을듯', '할듯요', '줄듯', '좋겠다', '좋겟다', '조켓다'];
+let S = {...DEFAULTS};
+async function saveSettings(){ await DB.put('meta', {id: 'settings', ...S}); }
+
+/* ---------- PC 카톡 대화 파일 읽기 ---------- */
+const RE_DATE = /^-{3,}\s*(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일.*?-{3,}\s*$/;
+const RE_MSG  = /^\[(.+?)\]\s\[(오전|오후|AM|PM)?\s?(\d{1,2}):(\d{2})\]\s?(.*)$/;
+const RE_SYS  = /님이 들어왔습니다\.?$|님이 나갔습니다\.?$|초대했습니다\.?$|내보냈습니다\.?$|^채팅방 관리자가/;
+// 모바일 카톡: 아이폰 "2026. 12. 6. 오전 1:17, 이름 : 메시지" / 안드로이드 "2026년 12월 6일 오전 1:17, 이름 : 메시지"
+const RE_MOBILE = /^(\d{4})(?:\.\s*|년\s*)(\d{1,2})(?:\.\s*|월\s*)(\d{1,2})(?:\.|일)\s*(오전|오후|AM|PM)\s*(\d{1,2}):(\d{2})(?:,\s*(.*))?$/;
+const RE_MOBILE_DAY = /^(\d{4})(?:\.\s*|년\s*)(\d{1,2})(?:\.\s*|월\s*)(\d{1,2})(?:\.|일)?\s*\S요일\s*$/;   // 날짜만 있는 줄
+
+function parseKakaoPC(text){
+  text = text.replace(/^﻿/, '').replace(/\r\n?/g, '\n');
+  const lines = text.split('\n');
+  let title = '', savedAt = '', curDate = null, last = null;
+  const msgs = [];
+  for (let i = 0; i < lines.length; i++){
+    const line = lines[i];
+    if (!curDate){
+      const tm = i < 3 && !title && line.match(/^(.*?)\s*(?:님과)?\s*카카오톡 대화$/);
+      if (tm){ title = tm[1].trim(); continue; }
+      if (/^저장한 날짜\s*:/.test(line)){ savedAt = line.replace(/^저장한 날짜\s*:\s*/, '').trim(); continue; }
+    }
+    const dm = line.match(RE_DATE) || line.match(RE_MOBILE_DAY);
+    if (dm){ curDate = `${dm[1]}-${pad(dm[2])}-${pad(dm[3])}`; last = null; continue; }
+    const mb = line.match(RE_MOBILE);
+    if (mb){
+      curDate = `${mb[1]}-${pad(mb[2])}-${pad(mb[3])}`;
+      let h = +mb[5];
+      if ((mb[4] === '오후' || mb[4] === 'PM') && h < 12) h += 12;
+      if ((mb[4] === '오전' || mb[4] === 'AM') && h === 12) h = 0;
+      const rest = mb[7] || '', sm = rest.match(/^(.+?) :(?: (.*))?$/);
+      if (sm){ last = {d: curDate, t: `${pad(h)}:${mb[6]}`, s: sm[1], x: sm[2] || ''}; msgs.push(last); }
+      else { if (rest.trim()) msgs.push({d: curDate, t: '', s: '', x: rest.trim(), sys: 1}); last = null; }
+      continue;
+    }
+    if (!curDate) continue;
+    const mm = line.match(RE_MSG);
+    if (mm){
+      let h = +mm[3]; const ap = mm[2];
+      if ((ap === '오후' || ap === 'PM') && h < 12) h += 12;
+      if ((ap === '오전' || ap === 'AM') && h === 12) h = 0;
+      last = {d: curDate, t: `${pad(h)}:${mm[4]}`, s: mm[1], x: mm[5]};
+      msgs.push(last); continue;
+    }
+    if (last && !RE_SYS.test(line)){ last.x += '\n' + line; continue; }   // 여러 줄 메시지
+    if (line.trim()){ msgs.push({d: curDate, t: '', s: '', x: line.trim(), sys: 1}); last = null; }
+  }
+  msgs.forEach(m => { m.x = m.x.replace(/\n+$/, ''); });
+  return {title, savedAt, messages: msgs};
+}
+async function readFileText(file){
+  const buf = await file.arrayBuffer();
+  try { return new TextDecoder('utf-8', {fatal: true}).decode(buf); }
+  catch { return new TextDecoder('euc-kr').decode(buf); }   // 옛날 파일 대비
+}
+function participants(msgs){
+  const m = new Map(); for (const x of msgs) if (!x.sys) m.set(x.s, (m.get(x.s) || 0) + 1);
+  return [...m].map(([name, count]) => ({name, count})).sort((a,b) => b.count - a.count);
+}
+function guessMe(chat){
+  const p = participants(chat.messages);
+  if (p.length === 2 && p.some(x => x.name === chat.title)) return p.find(x => x.name !== chat.title).name;
+  return '';
+}
+
+/* ---------- 썰 후보 찾기 ----------
+   1) 캐릭터 이름이 나온 메시지를 찾아요.
+   2) 이름 언급 사이에 일상 메시지가 S.gap개 넘게 끼면 다른 썰로 나눠요. (시간은 상관없어요)
+   3) 이름 언급 앞뒤 S.ctx개, 그리고 썰 안에서 썰 말투가 나온 메시지를 함께 넣어요. */
+function nameRegex(){ return S.names.length ? new RegExp(S.names.map(reEsc).join('|'), 'g') : null; }
+function detectThreads(M){
+  if (!S.names.length) return [];
+  const nameRe = new RegExp(S.names.map(reEsc).join('|'));
+  const toneRe = S.tones.length ? new RegExp(S.tones.map(reEsc).join('|')) : null;
+  const gap = Math.max(S.gap, S.ctx + 1), K = S.ctx;
+  const groups = []; let g = null;
+  const longPause = (a, b) => S.hours > 0 && minutesOf(b) - minutesOf(a) > S.hours * 60;
+  for (let i = 0; i < M.length; i++){
+    const m = M[i]; if (m.sys || !nameRe.test(m.x)) continue;
+    if (g && i - g.last - 1 <= gap && !longPause(M[g.last], m)){ g.hits.push(i); g.last = i; }
+    else { g = {hits: [i], last: i}; groups.push(g); }
+  }
+  let prevEnd = -1;
+  return groups.map(g => {
+    const first = g.hits[0];
+    const start = Math.max(prevEnd + 1, first - K), end = Math.min(M.length - 1, g.last + K);
+    prevEnd = end;
+    const base = new Set();
+    for (const h of g.hits) for (let i = Math.max(start, h - K); i <= Math.min(end, h + K); i++) if (!M[i].sys) base.add(i);
+    if (toneRe) for (let i = first; i <= end; i++) if (!M[i].sys && toneRe.test(M[i].x)) base.add(i);
+    const f = M[first];
+    const score = ssulScore(M, start, end, toneRe);
+    return {key: `${f.d}|${f.t}|${f.s}|${f.x.slice(0, 40)}`, start, end, hits: g.hits, base, inc: new Set(base), shown: new Set(),
+      score, grade: score >= 35 ? 'high' : score >= 15 ? 'mid' : 'low'};
+  });
+}
+function minutesOf(m){ const [y, mo, d] = m.d.split('-').map(Number), [h, mi] = (m.t || '0:0').split(':').map(Number); return Date.UTC(y, mo - 1, d, h, mi) / 60000; }
+/* 썰 점수: 썰은 말끝("~할듯", "~같음", "~좋겠다")이 많고 메시지가 길어요.
+   주접은 ㅋㅋ·ㅠㅠ 같은 짧은 반응, 사진·이모티콘·링크가 많아요. */
+function ssulScore(M, a, b, toneRe){
+  let n = 0, tone = 0, len = 0, short = 0, long = 0, media = 0;
+  for (let i = a; i <= b; i++){
+    const m = M[i]; if (m.sys) continue;
+    const x = m.x.trim(), core = x.replace(/[ㅋㅎㅠㅜㄷ\s!?.~…,^]/g, '');
+    n++; len += Math.min(core.length, 150);
+    if (core.length < 6) short++;
+    if (core.length >= 30) long++;
+    if (toneRe && toneRe.test(x)) tone++;
+    if (/^(사진|동영상|이모티콘|사진 \d+장)$/.test(x) || /https?:\/\//.test(x)) media++;
+  }
+  if (!n) return 0;
+  return Math.round((tone / n) * 150 + Math.min(len / n, 30) * 2 + (long / n) * 60 - (short / n) * 30 - (media / n) * 60);
+}
+function scoreBadge(t){
+  const [txt, bg] = {high: ['썰 같음', '#6a1b9a'], mid: ['애매함', '#8d6e00'], low: ['주접 같음', '#7b8794']}[t.grade];
+  return `<span class="badge" style="background:${bg}" title="썰 점수 ${t.score} (말끝 표현, 메시지 길이로 계산)">${txt}</span>`;
+}
+// 썰 후보와 그 사이 대화만 남기기 (용량 절약)
+function slimMessages(M){
+  const keep = [];
+  for (const t of detectThreads(M)) for (let i = t.start; i <= t.end; i++) keep.push(M[i]);
+  return keep;
+}
+// 이미 있는 대화 뒤에 새 메시지만 골라내기
+function newPart(old, neu){
+  if (!old.length) return neu;
+  const L = old[old.length - 1], lk = `${L.d} ${L.t}`;
+  const tail = new Set(old.filter(m => `${m.d} ${m.t}` === lk).map(m => m.s + '\u0001' + m.x));
+  return neu.filter(m => { const k = `${m.d} ${m.t}`; return k > lk || (k === lk && !tail.has(m.s + '\u0001' + m.x)); });
+}
+
+/* ---------- 상태 ---------- */
+const state = { chats: [], stories: [], images: [], folders: [], galFolder: '__all', view: null, cur: null, story: null, win: {start:0, end:0},
+  query: '', selecting: false, selA: null, selB: null, mask: false, onModalClose: null, rv: null };
+
+/* ---------- 왼쪽 목록 ---------- */
+const isPhone = () => matchMedia('(max-width:760px)').matches;
+function renderSide(){
+  document.body.classList.toggle('viewing', !!state.view);
+  $('#sideChats').innerHTML = state.chats.length
+    ? state.chats.map(c => `<button class="item ${(state.view==='chat'||state.view==='review')&&state.cur&&state.cur.id===c.id?'on':''}" data-chat="${c.id}">
+        <b>${esc(c.title)}</b><small>메시지 ${c.messages.length.toLocaleString()}개${c.slim ? ' (썰 주변만)' : ''} · ${chatRange(c.messages)}</small></button>`).join('')
+    : '<p class="muted" style="padding:8px">아직 대화방이 없어요.<br>아래에서 카톡 파일을 넣어 주세요.</p>';
+  renderStoryList(); renderFolderList();
+  $('#storyCount').textContent = state.stories.length ? `(${state.stories.length})` : '';
+  $('#imageCount').textContent = state.images.length ? `(${state.images.length})` : '';
+}
+function renderStoryList(){
+  const f = $('#storyFilter').value.trim().toLowerCase();
+  const list = state.stories.filter(s => !f || s.title.toLowerCase().includes(f) || s.tags.some(t => t.toLowerCase().includes(f)));
+  $('#storyList').innerHTML = list.length
+    ? list.map(s => `<button class="item ${state.view==='story'&&state.story&&state.story.id===s.id?'on':''}" data-story="${s.id}">
+        <b>${esc(s.title)}</b><small>${esc(s.chatTitle)} · ${fmtShort(s.msgs[0].d)} · ${s.msgs.length}개</small>
+        ${s.tags.length ? `<div class="chips">${s.tags.map(t => `<span class="chip">#${esc(t)}</span>`).join('')}</div>` : ''}</button>`).join('')
+    : `<p class="muted" style="padding:8px">${state.stories.length ? '찾는 썰이 없어요.' : '아직 저장한 썰이 없어요.<br>대화방에서 "썰 모아보기"를 눌러 보세요.'}</p>`;
+}
+function setTab(tab){
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  $('#sideChats').hidden = tab !== 'chats'; $('#sideStories').hidden = tab !== 'stories'; $('#sideImages').hidden = tab !== 'images';
+  $('#drop').hidden = tab === 'images'; $('#dropImg').hidden = tab !== 'images';
+}
+
+/* ---------- 처음 화면 ---------- */
+function renderEmpty(){
+  state.view = null; state.cur = null; state.story = null;
+  $('#main').innerHTML = `<div class="empty">
+    <h2>카톡 대화에서 썰만 쏙 골라 보관해요</h2>
+    <div class="box"><b>카톡에서 대화 파일 받는 법</b>
+      <ul><li><b>PC 카톡:</b> 대화방 오른쪽 위 메뉴(≡) → <b>대화 내용</b> → <b>대화 내보내기</b></li>
+      <li><b>휴대폰 카톡:</b> 대화방 메뉴(≡) → 설정(⚙) → <b>대화 내용 내보내기</b> → 텍스트만 보내기 → 컴퓨터로 옮기기</li></ul>
+      받은 <b>.txt</b> 파일을 왼쪽 상자에 끌어다 놓으면 돼요. PC, 아이폰, 안드로이드 형식을 모두 읽어요.</div>
+    <div class="box"><b>썰 모아보기</b>
+      <ul><li><b>${S.names.map(esc).join(', ')}</b>${S.names.length ? '이(가) 나온 메시지를 찾아 썰 후보로 묶어 줘요.' : ' 캐릭터 이름을 설정에서 넣어 주세요.'}</li>
+      <li>썰 사이에 낀 일상 대화는 접혀 있어요. 말풍선을 눌러 빼거나 넣고 <b>썰로 저장</b>을 누르면 끝이에요.</li>
+      <li>이름과 기준은 위쪽 <b>썰 찾기 설정</b>에서 바꿀 수 있어요.</li></ul></div>
+    <p class="muted">대화 파일과 썰은 이 컴퓨터의 이 브라우저에만 저장돼요. 브라우저 데이터를 지우면 사라지니 가끔 <b>전체 백업 저장</b>을 눌러 두세요.</p>
+  </div>`;
+  renderSide();
+}
+
+/* ---------- 메시지 그리기 ----------
+   M: 그릴 메시지 배열, j: 위치
+   o.first: 배열에서 처음 그리는 위치, o.idx: 원래 대화에서의 번호, o.breaks: 앞에서 대화가 건너뛰어진 위치 */
+function msgHTML(M, j, o){
+  const m = M[j], oi = o.idx ? o.idx[j] : j;
+  const brk = o.breaks && o.breaks.has(j);
+  const prev = j > o.first && !brk ? M[j-1] : null;
+  const prevD = j > o.first ? M[j-1].d : o.prevD;
+  const next = M[j+1] && !(o.breaks && o.breaks.has(j+1)) ? M[j+1] : null;
+  let h = '';
+  if (prevD !== m.d) h += `<div class="day"><span>${fmtDay(m.d)}</span></div>`;
+  const cls = (o.sel && oi >= o.sel[0] && oi <= o.sel[1] ? ' sel' : '') + (o.extra ? o.extra(oi) : '');
+  const nm = s => o.names ? (o.names.get(s) || s) : s;
+  if (m.sys) return h + `<div class="sys${cls}" data-i="${oi}">${esc(o.names ? maskText(m.x, o.names) : m.x)}</div>`;
+  const mine = o.me && m.s === o.me;
+  const cont = prev && !prev.sys && prev.s === m.s && prev.d === m.d && prev.t === m.t;
+  const showTime = !next || next.sys || next.s !== m.s || next.t !== m.t || next.d !== m.d;
+  const name = nm(m.s);
+  let body = esc(o.names ? maskText(m.x, o.names) : m.x);
+  body = o.q ? highlight(body, o.q) : linkify(body);
+  if (o.hl) body = markIn(body, o.hl, 'nm');
+  return h + `<div class="msg ${mine?'me':'you'}${cont?' cont':''}${cls}" data-i="${oi}">
+    ${mine ? '' : `<div class="avatar" style="background:${color(m.s)}">${esc([...name][0] || '?')}</div>`}
+    <div class="body">${!mine && !cont ? `<div class="name">${esc(name)}</div>` : ''}
+      <div class="row"><div class="bubble">${body}</div>${showTime ? `<span class="time">${fmtTime(m.t)}</span>` : ''}</div></div></div>`;
+}
+function meSelectHTML(c){
+  return `<label class="field ${c.me ? '' : 'need'}" id="meField" title="오른쪽 노란 말풍선으로 보일 사람">나는
+    <select id="meSel"><option value="">골라 주세요</option>${participants(c.messages).map(p => `<option value="${esc(p.name)}" ${p.name===c.me?'selected':''}>${esc(p.name)} (${p.count.toLocaleString()})</option>`).join('')}</select></label>`;
+}
+function wireMeSelect(c, after){
+  $('#meSel').onchange = async e => { c.me = e.target.value; $('#meField').classList.toggle('need', !c.me); await DB.put('chats', c); after(); };
+}
+
+/* ---------- 대화방 전체 보기 ---------- */
+function openChat(id, opts = {}){
+  const c = state.chats.find(x => x.id === id); if (!c) return;
+  Object.assign(state, {view:'chat', cur:c, story:null, selecting:false, selA:null, selB:null, query:''});
+  const M = c.messages, ppl = participants(M);
+  $('#main').innerHTML = `
+  <div class="bar">
+    <div class="bar-title"><h2>${esc(c.title)}</h2><small>메시지 ${M.length.toLocaleString()}개${c.slim ? ' (썰 주변만 저장됨)' : ''} · ${chatRange(M)}${c.savedAt ? ' · 내보낸 날: ' + esc(c.savedAt) : ''}</small></div>
+    <div class="bar-tools">
+      ${meSelectHTML(c)}
+      <input type="date" id="dateJump" title="날짜로 이동" min="${M[0].d}" max="${M[M.length-1].d}">
+      <button class="btn primary" id="btnReview">✨ 썰 모아보기</button>
+      <button class="btn" id="btnSel">직접 골라 저장</button>
+      <button class="btn danger" id="btnDelChat">삭제</button>
+    </div>
+    <div class="searchrow">
+      <input id="q" class="input" placeholder="대화 내용 검색 (Enter)">
+      <select id="qWho"><option value="">모든 사람</option>${ppl.map(p => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join('')}</select>
+      <button class="btn" id="btnSearch">검색</button>
+    </div>
+  </div>
+  <div class="banner" id="selBanner" hidden></div>
+  <div class="chatwrap"><div class="msgs" id="msgs"></div><div class="results" id="results" hidden></div></div>`;
+
+  wireMeSelect(c, () => renderWin(true));
+  $('#dateJump').onchange = e => { if (e.target.value) jump(Math.min(lowerBound(M, e.target.value), M.length-1)); };
+  $('#btnReview').onclick = () => openReview(c.id);
+  $('#btnSel').onclick = () => { state.selecting = !state.selecting; state.selA = state.selB = null; updateSel(); };
+  $('#btnDelChat').onclick = () => deleteChat(c);
+  $('#q').onkeydown = e => { if (e.key === 'Enter') doSearch(); };
+  $('#btnSearch').onclick = doSearch;
+  $('#qWho').onchange = doSearch;
+  $('#results').onclick = e => {
+    if (e.target.closest('#resClose')){ $('#results').hidden = true; state.query = ''; $('#q').value = ''; $('#qWho').value = ''; renderWin(true); return; }
+    const r = e.target.closest('.res'); if (r) jump(+r.dataset.i);
+  };
+  $('#msgs').onclick = e => {
+    if (!state.selecting || e.target.closest('a')) return;
+    const el = e.target.closest('[data-i]'); if (!el) return;
+    const i = +el.dataset.i;
+    if (state.selA == null){ state.selA = i; updateSel(); }
+    else { state.selB = i; updateSel(); openRangeModal(); }
+  };
+  renderSide();
+  if (opts.jump != null) jump(opts.jump);
+  else { state.win = {start: Math.max(0, M.length - 300), end: M.length}; renderWin(); const b = $('#msgs'); b.scrollTop = b.scrollHeight; }
+}
+async function deleteChat(c){
+  if (!confirm(`"${c.title}" 대화방을 지울까요?\n저장한 썰은 남아요. 이 작업은 되돌릴 수 없어요.`)) return;
+  await DB.del('chats', c.id); await DB.del('meta', 'review:' + c.id);
+  state.chats = state.chats.filter(x => x.id !== c.id); renderEmpty(); toast('대화방을 지웠어요');
+}
+
+let io = null;
+function renderWin(keep){
+  const box = $('#msgs'); if (!box || state.view !== 'chat') return;
+  const M = state.cur.messages, {start, end} = state.win;
+  let anchor = null, off = 0;
+  if (keep){
+    const top = box.getBoundingClientRect().top;
+    for (const el of box.querySelectorAll('[data-i]')){ const r = el.getBoundingClientRect(); if (r.bottom > top){ anchor = el.dataset.i; off = r.top - top; break; } }
+  }
+  const o = {first: start, me: state.cur.me, q: state.query, sel: selRange()};
+  let h = start > 0 ? '<div class="sentinel" data-dir="up">이전 대화 불러오는 중…</div>' : '<div class="edge">— 대화의 처음 —</div>';
+  for (let i = start; i < end; i++) h += msgHTML(M, i, o);
+  if (end < M.length) h += '<div class="sentinel" data-dir="down">다음 대화 불러오는 중…</div>';
+  box.innerHTML = h;
+  box.classList.toggle('selecting', state.selecting);
+  if (anchor != null){
+    const el = box.querySelector(`[data-i="${anchor}"]`);
+    if (el) box.scrollTop += (el.getBoundingClientRect().top - box.getBoundingClientRect().top) - off;
+  }
+  if (io) io.disconnect();
+  io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting){ extend(e.target.dataset.dir); break; } }, {root: box, rootMargin: '400px 0px'});
+  box.querySelectorAll('.sentinel').forEach(s => io.observe(s));
+}
+function extend(dir){
+  const n = state.cur.messages.length, w = state.win, STEP = 300, MAX = 1200;
+  if (dir === 'down'){ if (w.end >= n) return; w.end = Math.min(n, w.end + STEP); if (w.end - w.start > MAX) w.start = w.end - MAX; }
+  else { if (w.start <= 0) return; w.start = Math.max(0, w.start - STEP); if (w.end - w.start > MAX) w.end = w.start + MAX; }
+  renderWin(true);
+}
+function jump(i){
+  const n = state.cur.messages.length;
+  state.win = {start: Math.max(0, i - 150), end: Math.min(n, i + 150)};
+  renderWin();
+  const el = $('#msgs').querySelector(`[data-i="${i}"]`);
+  if (el){ el.scrollIntoView({block: 'center'}); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 2200); }
+}
+function doSearch(){
+  const q = $('#q').value.trim(), who = $('#qWho').value, R = $('#results');
+  state.query = q;
+  if (!q && !who){ R.hidden = true; renderWin(true); return; }
+  const ql = q.toLowerCase(), M = state.cur.messages, hits = [];
+  for (let i = 0; i < M.length; i++){ const m = M[i]; if (m.sys) continue; if (who && m.s !== who) continue; if (ql && !m.x.toLowerCase().includes(ql)) continue; hits.push(i); }
+  const snip = x => { x = x.replace(/\n/g, ' '); const p = ql ? x.toLowerCase().indexOf(ql) : 0; const s = Math.max(0, p - 30); return (s > 0 ? '…' : '') + x.slice(s, s + 90) + (x.length > s + 90 ? '…' : ''); };
+  R.hidden = false;
+  R.innerHTML = `<div class="res-head"><b>${hits.length.toLocaleString()}개 찾음</b><button class="btn" id="resClose">닫기</button></div>`
+    + hits.slice(0, 500).map(i => { const m = M[i]; return `<button class="res" data-i="${i}"><small>${fmtShort(m.d)} ${fmtTime(m.t)} · ${esc(m.s)}</small><span>${highlight(esc(snip(m.x)), q)}</span></button>`; }).join('')
+    + (hits.length > 500 ? '<p class="muted" style="padding:10px 12px">처음 500개만 보여요. 검색어를 더 자세히 써 보세요.</p>' : '')
+    + (hits.length === 0 ? '<p class="muted" style="padding:10px 12px">찾는 내용이 없어요.</p>' : '');
+  renderWin(true);
+}
+
+/* ---------- 직접 골라 저장 (구간) ---------- */
+function selRange(){ if (state.selA == null) return null; const b = state.selB == null ? state.selA : state.selB; return [Math.min(state.selA, b), Math.max(state.selA, b)]; }
+function updateSel(){
+  const ban = $('#selBanner'), btn = $('#btnSel'); if (!ban) return;
+  ban.hidden = !state.selecting;
+  if (state.selecting) ban.innerHTML = (state.selA == null ? '✂️ 썰의 <b>첫 메시지</b>를 눌러 주세요.' : '✂️ 이제 <b>마지막 메시지</b>를 눌러 주세요.') + ' <button class="link" id="selCancel">그만하기</button>';
+  btn.textContent = state.selecting ? '고르기 취소' : '직접 골라 저장'; btn.classList.toggle('on', state.selecting);
+  const sel = selRange(), box = $('#msgs');
+  box.classList.toggle('selecting', state.selecting);
+  box.querySelectorAll('[data-i]').forEach(el => { const i = +el.dataset.i; el.classList.toggle('sel', !!sel && i >= sel[0] && i <= sel[1]); });
+  const cancel = $('#selCancel'); if (cancel) cancel.onclick = () => { state.selecting = false; state.selA = state.selB = null; updateSel(); };
+}
+function openRangeModal(){
+  const [a, b] = selRange(), idx = [];
+  for (let i = a; i <= b; i++) idx.push(i);
+  saveStoryModal(state.cur, idx, {
+    onCancel: () => { state.selB = null; updateSel(); },
+    onSaved: () => { state.selecting = false; state.selA = state.selB = null; updateSel(); },
+  });
+}
+
+/* ---------- 썰 저장 창 (공용) ---------- */
+function saveStoryModal(c, idx, {onCancel, onSaved, defTitle = '', defTags = ''} = {}){
+  const M = idx.map(i => c.messages[i]);
+  showModal(`<h3>썰 저장하기</h3>
+    <p class="muted" style="margin:0">${fmtDay(M[0].d)}${M[0].d !== M[M.length-1].d ? ' ~ ' + fmtDay(M[M.length-1].d) : ''} · 메시지 ${M.length}개</p>
+    <label>제목<input id="stTitle" class="input" maxlength="80" placeholder="예: 도현이 질투하는 썰" value="${esc(defTitle)}"></label>
+    <label>태그 (쉼표로 나눠 쓰기)<input id="stTags" class="input" placeholder="예: 질투, 학교AU" value="${esc(defTags)}"></label>
+    <label>메모<textarea id="stMemo" class="input" rows="2" placeholder="이 썰에 대한 메모 (선택)"></textarea></label>
+    <div class="preview">${M.slice(0, 4).map(m => `<div><b>${esc(m.s || '알림')}</b> ${esc(m.x.slice(0, 60))}</div>`).join('')}${M.length > 4 ? '<div class="muted">…</div>' : ''}</div>
+    <div class="modal-actions"><button class="btn" data-close>취소</button><button class="btn primary" id="stSave">저장</button></div>`, onCancel);
+  $('#stTitle').focus();
+  $('#stTitle').onkeydown = e => { if (e.key === 'Enter') $('#stSave').click(); };
+  $('#stSave').onclick = async () => {
+    const s = { id: uid(), chatId: c.id, chatTitle: c.title, me: c.me, start: idx[0], idx: [...idx],
+      title: $('#stTitle').value.trim() || `${fmtShort(M[0].d)} 썰`,
+      tags: splitList($('#stTags').value), memo: $('#stMemo').value.trim(),
+      msgs: M.map(m => ({...m})), createdAt: Date.now() };
+    await DB.put('stories', s); state.stories.unshift(s);
+    closeModal(true); renderSide(); toast('썰을 저장했어요 · 왼쪽 "썰" 탭에서 볼 수 있어요');
+    if (onSaved) onSaved(s);
+  };
+}
+
+/* ---------- ✨ 썰 모아보기 ---------- */
+async function openReview(id){
+  const c = state.chats.find(x => x.id === id); if (!c) return;
+  const saved = await DB.get('meta', 'review:' + c.id);
+  state.rv = {chat: c, threads: detectThreads(c.messages), map: (saved && saved.map) || {}, filter: 'todo', sort: 'score', limit: 15};
+  Object.assign(state, {view: 'review', cur: c, story: null});
+  renderReview(); renderSide();
+}
+// 검토 기록: {s: 'skip' | 'saved', story: 썰 id, n: 그때의 이름 언급 수}
+// 새 메시지를 이어 붙여서 이름 언급이 늘어난 후보는 다시 "검토 전"으로 보여요.
+function rvEntry(t){ const v = state.rv.map[t.key]; return v && typeof v === 'object' ? v : null; }
+function rvGrew(t){ const v = rvEntry(t); return !!v && v.n < t.hits.length; }
+function rvStatus(t){ const v = rvEntry(t); return !v || rvGrew(t) ? 'todo' : v.s; }
+async function rvSet(t, v){
+  if (v == null) delete state.rv.map[t.key]; else state.rv.map[t.key] = {...v, n: t.hits.length};
+  await DB.put('meta', {id: 'review:' + state.rv.chat.id, map: state.rv.map});
+}
+function rvList(){
+  const r = state.rv; let list = r.threads.filter(t => rvStatus(t) === r.filter);
+  if (r.sort === 'score') list = [...list].sort((a, b) => b.score - a.score);
+  if (r.sort === 'hits') list = [...list].sort((a, b) => b.hits.length - a.hits.length);
+  if (r.sort === 'new') list = [...list].reverse();
+  return list;
+}
+function renderReview(){
+  const r = state.rv, c = r.chat;
+  const cnt = {todo: 0, saved: 0, skip: 0}; r.threads.forEach(t => cnt[rvStatus(t)]++);
+  const lowTodo = r.threads.filter(t => rvStatus(t) === 'todo' && t.grade === 'low').length;
+  $('#main').innerHTML = `
+  <div class="bar">
+    <div class="bar-title"><h2>✨ ${esc(c.title)} · 썰 모아보기</h2>
+      <small>찾는 이름: ${S.names.map(esc).join(', ') || '(없음)'} · 썰 후보 ${r.threads.length}개</small></div>
+    <div class="bar-tools">
+      ${meSelectHTML(c)}
+      <button class="btn" id="rvSettings">찾기 설정</button>
+      <button class="btn" id="rvBack">대화 전체 보기</button>
+    </div>
+    <div class="seg">
+      <button class="btn ${r.filter==='todo'?'on':''}" data-f="todo">검토 전 ${cnt.todo}</button>
+      <button class="btn ${r.filter==='saved'?'on':''}" data-f="saved">저장함 ${cnt.saved}</button>
+      <button class="btn ${r.filter==='skip'?'on':''}" data-f="skip">버림 ${cnt.skip}</button>
+      <span style="flex:1"></span>
+      ${r.filter === 'todo' && lowTodo ? `<button class="btn danger" id="rvBulk">주접 같음 ${lowTodo}개 한꺼번에 버리기</button>` : ''}
+      <select id="rvSort"><option value="score">썰 같은 순</option><option value="time">오래된 순</option><option value="new">최근 순</option><option value="hits">이름 많이 나온 순</option></select>
+    </div>
+  </div>
+  <div class="chatwrap"><div class="msgs" id="rv"></div></div>`;
+  $('#rvSort').value = r.sort;
+  $('#rvSort').onchange = e => { r.sort = e.target.value; r.limit = 15; drawCards(); };
+  $('#rvBack').onclick = () => openChat(c.id);
+  $('#rvSettings').onclick = openSettings;
+  wireMeSelect(c, drawCards);
+  document.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { r.filter = b.dataset.f; r.limit = 15; renderReview(); });
+  $('#rv').onclick = onReviewClick;
+  $('#rv').onmousedown = e => { if (e.shiftKey) e.preventDefault(); };   // Shift+클릭할 때 글자가 드래그 선택되지 않게
+  const bulk = $('#rvBulk');
+  if (bulk) bulk.onclick = async () => {
+    const list = r.threads.filter(t => rvStatus(t) === 'todo' && t.grade === 'low');
+    if (!confirm(`"주접 같음" 후보 ${list.length}개를 한꺼번에 버릴까요?\n"버림"에서 하나씩 되돌릴 수 있어요.`)) return;
+    for (const t of list){ const prev = rvEntry(t); r.map[t.key] = {s: 'skip', story: prev && prev.story, n: t.hits.length}; }
+    await DB.put('meta', {id: 'review:' + c.id, map: r.map});
+    toast(`${list.length}개를 버렸어요`); renderReview();
+  };
+  drawCards();
+}
+function drawCards(){
+  const r = state.rv, list = rvList(), box = $('#rv');
+  if (!r.threads.length){
+    box.innerHTML = `<div class="rv-empty"><b>썰 후보를 찾지 못했어요.</b><br>
+      찾는 이름(${S.names.map(esc).join(', ') || '없음'})이 이 대화에 나오지 않아요. <b>찾기 설정</b>에서 이름을 확인해 주세요.</div>`;
+    return;
+  }
+  if (!list.length){
+    const msg = {todo: '🎉 검토할 후보를 다 봤어요!', saved: '아직 저장한 썰이 없어요.', skip: '버린 후보가 없어요.'}[r.filter];
+    box.innerHTML = `<div class="rv-empty">${msg}</div>`; return;
+  }
+  box.innerHTML = list.slice(0, r.limit).map(cardHTML).join('')
+    + (list.length > r.limit ? `<button class="more" data-act="page">후보 더 보기 (${list.length - r.limit}개 남음)</button>` : '');
+}
+function cardHTML(t){
+  const r = state.rv, c = r.chat, M = c.messages, st = rvStatus(t);
+  const visible = i => t.base.has(i) || t.inc.has(i) || t.shown.has(i);
+  const V = [], idx = [], breaks = new Set(), folds = {};
+  let run = [];
+  const flush = () => { if (!run.length) return; folds[V.length] = run; if (V.length) breaks.add(V.length); run = []; };
+  for (let i = t.start; i <= t.end; i++){ if (visible(i)){ flush(); V.push(M[i]); idx.push(i); } else run.push(i); }
+  const tailRun = run;
+  const foldBtn = run => `<button class="fold" data-act="open" data-a="${run[0]}" data-b="${run[run.length-1]}">일상 대화 ${run.length}개 숨김 · 펼치기</button>`;
+  const o = {first: 0, idx, breaks, me: c.me, hl: nameRegex(), extra: i => (t.inc.has(i) ? '' : ' off') + (t.anchor === i ? ' anchor' : '')};
+  let body = '';
+  for (let j = 0; j < V.length; j++){ if (folds[j]) body += foldBtn(folds[j]); body += msgHTML(V, j, o); }
+  if (tailRun.length) body += foldBtn(tailRun);
+  const a = M[t.start], b = M[t.end];
+  const when = `${fmtShort(a.d)} ${fmtTime(a.t)}` + (a.d === b.d ? ` ~ ${fmtTime(b.t)}` : ` ~ ${fmtShort(b.d)} ${fmtTime(b.t)}`);
+  const v = rvEntry(t), storyId = v && v.story ? v.story : null;
+  const hasStory = storyId && state.stories.some(s => s.id === storyId);
+  const foot = st === 'todo'
+      ? `${hasStory ? '<button class="btn" data-act="view">전에 저장한 썰 보기</button>' : ''}<button class="btn" data-act="skip">버리기</button><button class="btn primary" data-act="save">썰로 저장</button>`
+    : st === 'saved'
+      ? `${hasStory ? '<button class="btn" data-act="view">저장한 썰 보기</button>' : ''}<button class="btn" data-act="save">한 번 더 저장</button><button class="btn" data-act="reset">검토 전으로</button>`
+      : `<button class="btn" data-act="reset">다시 검토하기</button>`;
+  return `<section class="card" data-key="${esc(t.key)}">
+    <div class="card-head"><b>${when}</b>${scoreBadge(t)}<small>이름 ${t.hits.length}번 · 고른 메시지 ${t.inc.size}개</small>
+      ${st === 'saved' ? '<span class="badge">저장함</span>' : st === 'skip' ? '<span class="badge skip">버림</span>' : rvGrew(t) ? `<span class="badge" style="background:#e65100">새 내용 추가됨 (전에 ${rvEntry(t).s === 'saved' ? '저장함' : '버림'})</span>` : ''}</div>
+    ${t.start > 0 ? '<button class="more" data-act="up">▲ 앞 대화 10개 더 보기</button>' : ''}
+    ${body}
+    ${t.end < M.length - 1 ? '<button class="more" data-act="down">▼ 뒤 대화 10개 더 보기</button>' : ''}
+    <div class="card-foot"><small>흐린 말풍선은 빠져 있어요. 말풍선을 누르면 넣거나 빼요.<br><b>Shift</b>를 누른 채 다른 말풍선을 누르면 그 사이를 한꺼번에 넣거나 빼요.</small>
+      <button class="link" data-act="alloff">전부 빼기</button><button class="link" data-act="allon">전부 넣기</button>${foot}</div>
+  </section>`;
+}
+async function onReviewClick(e){
+  const r = state.rv, M = r.chat.messages;
+  const act = e.target.closest('[data-act]');
+  if (act && act.dataset.act === 'page'){ r.limit += 15; drawCards(); return; }
+  const card = e.target.closest('.card'); if (!card) return;
+  const t = r.threads.find(x => x.key === card.dataset.key); if (!t) return;
+  const redraw = () => { const tmp = document.createElement('div'); tmp.innerHTML = cardHTML(t); card.replaceWith(tmp.firstElementChild); };
+  if (act){
+    const a = act.dataset.act;
+    if (a === 'open'){ for (let i = +act.dataset.a; i <= +act.dataset.b; i++) t.shown.add(i); redraw(); }
+    else if (a === 'up'){ const s = Math.max(0, t.start - 10); for (let i = s; i < t.start; i++) t.shown.add(i); t.start = s; redraw(); }
+    else if (a === 'down'){ const en = Math.min(M.length - 1, t.end + 10); for (let i = t.end + 1; i <= en; i++) t.shown.add(i); t.end = en; redraw(); }
+    else if (a === 'skip'){ const prev = rvEntry(t); await rvSet(t, {s: 'skip', story: prev && prev.story}); toast('버렸어요 · "버림"에서 되돌릴 수 있어요'); renderReview(); }
+    else if (a === 'alloff'){ for (const i of t.inc) t.shown.add(i); t.inc.clear(); t.anchor = null; redraw(); }
+    else if (a === 'allon'){ for (let i = t.start; i <= t.end; i++) if (!M[i].sys) t.inc.add(i); t.anchor = null; redraw(); }
+    else if (a === 'reset'){ await rvSet(t, null); renderReview(); }
+    else if (a === 'view'){ setTab('stories'); openStory(rvEntry(t).story); }
+    else if (a === 'save'){
+      const idx = [...t.inc].sort((x, y) => x - y);
+      if (!idx.length) return toast('고른 메시지가 없어요');
+      saveStoryModal(r.chat, idx, {defTitle: `${fmtShort(M[idx[0]].d)} 썰`, onSaved: async s => { await rvSet(t, {s: 'saved', story: s.id}); renderReview(); }});
+    }
+    return;
+  }
+  if (e.target.closest('a')) return;
+  const el = e.target.closest('[data-i]'); if (!el) return;
+  const i = +el.dataset.i;
+  if (e.shiftKey && t.anchor != null && t.anchor !== i){
+    // Shift+클릭: 앞에서 누른 말풍선부터 여기까지 한꺼번에 넣거나 빼요
+    const a = Math.min(t.anchor, i), b = Math.max(t.anchor, i);
+    for (let k = a; k <= b; k++){
+      if (t.anchorOn) t.inc.add(k);
+      else { if (t.inc.has(k) || t.shown.has(k) || t.base.has(k)) t.shown.add(k); t.inc.delete(k); }
+    }
+  } else {
+    if (t.inc.has(i)){ t.inc.delete(i); t.shown.add(i); } else t.inc.add(i);
+    t.anchorOn = t.inc.has(i);
+  }
+  t.anchor = i;
+  redraw();
+}
+
+/* ---------- 설정 창 ---------- */
+function openSettings(){
+  showModal(`<h3>썰 찾기 설정</h3>
+    <label>캐릭터 이름 (쉼표로 나눠 쓰기)<input id="seNames" class="input" value="${esc(S.names.join(', '))}">
+      <small>이 말이 들어간 메시지를 썰로 봐요. "도현"만 써도 "도현이가", "백도현"까지 찾아요.</small></label>
+    <label>썰 말투·말끝 (쉼표로 나눠 쓰기)<textarea id="seTones" class="input" rows="3">${esc(S.tones.join(', '))}</textarea>
+      <small>썰 중간에 이 말이 나오면 이름이 없어도 함께 넣어요. 이 말이 많이 나올수록 "썰 같음" 점수가 올라가요.</small></label>
+    <label>썰이 끝났다고 볼 일상 메시지 개수<input id="seGap" type="number" min="3" max="300" value="${S.gap}">
+      <small>이름 언급 사이에 일상 메시지가 이보다 많이 끼면 다른 썰로 나눠요. 시간이 얼마나 지났는지는 보지 않아요.</small></label>
+    <label>이름 언급 사이가 몇 시간 넘게 비면 나눌까요?<input id="seHours" type="number" min="0" max="72" value="${S.hours}">
+      <small>새벽에 쓴 썰과 오후 일상 얘기가 한 후보로 붙지 않게 해요. 짧게 끊겼다 이어 쓰는 건 그대로 묶여요. 0이면 시간으로 나누지 않아요.</small></label>
+    <label>이름 언급 앞뒤로 함께 넣을 메시지 개수<input id="seCtx" type="number" min="0" max="10" value="${S.ctx}">
+      <small>이름 없이 반응하는 말("ㅠㅠ 미쳤다" 같은 것)을 챙겨요.</small></label>
+    <label class="check"><input type="checkbox" id="seSlim" ${S.slim ? 'checked' : ''}>
+      <span>카톡 파일을 넣을 때 <b>썰 후보 주변만 저장</b>하기<br><small>일상 대화를 버려서 용량을 아껴요. 이미 넣은 대화방에는 적용되지 않아요.</small></span></label>
+    <div class="modal-actions"><button class="btn" id="seReset">기본값으로</button><span style="flex:1"></span><button class="btn" data-close>취소</button><button class="btn primary" id="seSave">저장</button></div>`);
+  $('#seReset').onclick = () => { $('#seNames').value = DEFAULTS.names.join(', '); $('#seTones').value = DEFAULTS.tones.join(', '); $('#seGap').value = DEFAULTS.gap; $('#seHours').value = DEFAULTS.hours; $('#seCtx').value = DEFAULTS.ctx; $('#seSlim').checked = DEFAULTS.slim; };
+  $('#seSave').onclick = async () => {
+    S.names = splitList($('#seNames').value); S.tones = splitList($('#seTones').value);
+    S.gap = Math.min(300, Math.max(3, +$('#seGap').value || DEFAULTS.gap));
+    S.ctx = Math.min(10, Math.max(0, +$('#seCtx').value || 0));
+    S.hours = Math.min(72, Math.max(0, +$('#seHours').value || 0));
+    S.slim = $('#seSlim').checked;
+    await saveSettings(); closeModal(true); toast('설정을 저장했어요');
+    if (state.view === 'review') openReview(state.cur.id); else if (!state.view) renderEmpty();
+  };
+}
+
+/* ---------- 썰 보기 ---------- */
+function nameMap(s){
+  const map = new Map(); let k = 0;
+  for (const m of s.msgs) if (!m.sys && !map.has(m.s)) map.set(m.s, m.s === s.me ? '나' : String.fromCharCode(65 + (k++ % 26)));
+  return map;
+}
+function maskText(x, map){
+  const names = [...map.keys()].filter(n => n.length > 1).sort((a, b) => b.length - a.length);
+  for (const n of names) x = x.split(n).join(map.get(n));
+  return x;
+}
+function storyBreaks(s){ const b = new Set(); if (s.idx) for (let j = 1; j < s.idx.length; j++) if (s.idx[j] - s.idx[j-1] > 1) b.add(j); return b; }
+function storyText(s, mask){
+  const map = mask ? nameMap(s) : null, br = storyBreaks(s); let out = `${s.title}\n`, d = null;
+  s.msgs.forEach((m, j) => {
+    if (m.d !== d){ d = m.d; out += `\n--- ${fmtDay(d)} ---\n`; }
+    else if (br.has(j)) out += '(…)\n';
+    const x = map ? maskText(m.x, map) : m.x;
+    out += m.sys ? `(${x})\n` : `[${map ? map.get(m.s) : m.s}] ${fmtTime(m.t)} ${x}\n`;
+  });
+  return out;
+}
+function openStory(id){
+  const s = state.stories.find(x => x.id === id); if (!s) return;
+  Object.assign(state, {view:'story', story:s, cur:null});
+  $('#main').innerHTML = `
+  <div class="bar">
+    <div class="bar-title"><h2>${esc(s.title)}</h2>
+      <div class="story-meta"><small class="muted">${esc(s.chatTitle)} · ${fmtShort(s.msgs[0].d)} · 메시지 ${s.msgs.length}개</small>
+      ${s.tags.map(t => `<span class="chip">#${esc(t)}</span>`).join('')}</div></div>
+    <div class="bar-tools">
+      <button class="btn ${state.mask ? 'on' : ''}" id="btnMask" title="대화한 사람 이름을 나, A로 바꿔 보여요">이름 가리기</button>
+      <button class="btn" id="btnCopy">텍스트 복사</button>
+      <button class="btn" id="btnTxt">.txt 저장</button>
+      <button class="btn" id="btnOrig">원래 대화에서 보기</button>
+      <button class="btn" id="btnEdit">수정</button>
+      <button class="btn danger" id="btnDelStory">삭제</button>
+    </div>
+  </div>
+  ${s.memo ? `<div class="memo">📝 ${esc(s.memo)}</div>` : ''}
+  <div class="chatwrap"><div class="msgs" id="msgs"></div></div>`;
+  const draw = () => {
+    const br = storyBreaks(s);
+    const o = {first: 0, breaks: br, me: s.me, hl: nameRegex(), names: state.mask ? nameMap(s) : null};
+    $('#msgs').innerHTML = s.msgs.map((m, j) => (br.has(j) && s.msgs[j-1].d === m.d ? '<div class="gap">⋯</div>' : '') + msgHTML(s.msgs, j, o)).join('');
+  };
+  draw();
+  $('#btnMask').onclick = e => { state.mask = !state.mask; e.target.classList.toggle('on', state.mask); draw(); };
+  $('#btnCopy').onclick = () => copyText(storyText(s, state.mask));
+  $('#btnTxt').onclick = () => download(`${s.title.replace(/[\\/:*?"<>|]/g, '_')}.txt`, storyText(s, state.mask));
+  $('#btnOrig').onclick = () => {
+    const c = state.chats.find(x => x.id === s.chatId) || state.chats.find(x => x.title === s.chatTitle);
+    if (!c) return toast('원래 대화방이 지워졌어요');
+    const f = s.msgs[0], M = c.messages; let idx = -1;
+    for (let i = lowerBound(M, f.d); i < M.length && M[i].d === f.d; i++) if (M[i].t === f.t && M[i].s === f.s && M[i].x === f.x){ idx = i; break; }
+    if (idx < 0) idx = Math.min(lowerBound(M, f.d), M.length - 1);
+    setTab('chats'); openChat(c.id, {jump: idx});
+  };
+  $('#btnEdit').onclick = () => {
+    showModal(`<h3>썰 수정</h3>
+      <label>제목<input id="edTitle" class="input" maxlength="80" value="${esc(s.title)}"></label>
+      <label>태그 (쉼표로 나눠 쓰기)<input id="edTags" class="input" value="${esc(s.tags.join(', '))}"></label>
+      <label>메모<textarea id="edMemo" class="input" rows="3">${esc(s.memo || '')}</textarea></label>
+      <div class="modal-actions"><button class="btn" data-close>취소</button><button class="btn primary" id="edSave">저장</button></div>`);
+    $('#edSave').onclick = async () => {
+      s.title = $('#edTitle').value.trim() || s.title; s.tags = splitList($('#edTags').value); s.memo = $('#edMemo').value.trim();
+      await DB.put('stories', s); closeModal(true); openStory(s.id); toast('수정했어요');
+    };
+  };
+  $('#btnDelStory').onclick = async () => {
+    if (!confirm(`"${s.title}" 썰을 지울까요? 되돌릴 수 없어요.`)) return;
+    await DB.del('stories', s.id); state.stories = state.stories.filter(x => x.id !== s.id); renderEmpty(); setTab('stories'); toast('썰을 지웠어요');
+  };
+  renderSide();
+}
+
+/* ---------- 이미지 보관함 ----------
+   폴더: {id, name}, 이미지: {id, folder('' = 분류 안 함), cap, name, type, blob, thumb, createdAt} */
+const thumbURLs = new Map();
+function thumbURL(im){ let u = thumbURLs.get(im.id); if (!u){ u = URL.createObjectURL(im.thumb || im.blob); thumbURLs.set(im.id, u); } return u; }
+function forgetThumb(id){ const u = thumbURLs.get(id); if (u){ URL.revokeObjectURL(u); thumbURLs.delete(id); } }
+async function makeThumb(blob){   // 네모 칸에 맞게 가운데를 잘라 작은 그림을 만들어 둬요 (목록이 빨라져요)
+  try {
+    const bmp = await createImageBitmap(blob), side = Math.min(bmp.width, bmp.height), size = Math.min(360, side);
+    const cv = document.createElement('canvas'); cv.width = cv.height = size;
+    cv.getContext('2d').drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, size, size);
+    if (bmp.close) bmp.close();
+    return await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.85));
+  } catch { return null; }
+}
+const folderName = id => id === '__all' ? '전체' : id === '' ? '분류 안 함' : (state.folders.find(f => f.id === id) || {}).name || '(지워진 폴더)';
+function galList(folder){
+  const list = folder === '__all' ? state.images : state.images.filter(im => im.folder === folder);
+  return [...list].sort((a, b) => b.createdAt - a.createdAt);
+}
+function renderFolderList(){
+  const on = id => state.view === 'gallery' && state.galFolder === id ? 'on' : '';
+  const n = id => galList(id).length;
+  const rows = [['__all', '🖼️ 전체'], ...state.folders.map(f => [f.id, '📁 ' + f.name])];
+  if (n('')) rows.push(['', '🗂️ 분류 안 함']);
+  $('#sideImages').innerHTML = rows.map(([id, label]) =>
+      `<button class="item ${on(id)}" data-folder="${esc(id)}"><b>${esc(label)}</b><small>${n(id)}장</small></button>`).join('')
+    + '<button class="btn" id="btnNewFolder" style="width:100%;margin-top:8px">+ 새 폴더</button>';
+}
+function openGallery(folder = state.galFolder){
+  if (folder !== '__all' && folder !== '' && !state.folders.some(f => f.id === folder)) folder = '__all';
+  Object.assign(state, {view: 'gallery', galFolder: folder, cur: null, story: null});
+  const list = galList(folder), real = folder !== '__all' && folder !== '';
+  $('#main').innerHTML = `
+  <div class="bar">
+    <div class="bar-title"><h2>${esc(folderName(folder))}</h2><small>이미지 ${list.length}장${folder === '__all' && state.folders.length ? ` · 폴더 ${state.folders.length}개` : ''}</small></div>
+    <div class="bar-tools">
+      <label class="btn primary">+ 이미지 추가<input type="file" id="galInput" accept="image/*" multiple hidden></label>
+      ${real ? '<button class="btn" id="btnRenFolder">폴더 이름 바꾸기</button><button class="btn danger" id="btnDelFolder">폴더 삭제</button>' : ''}
+    </div>
+  </div>
+  <div class="gal-wrap">${list.length
+    ? `<div class="gal">${list.map((im, k) => `<button class="ph" data-k="${k}" title="${esc(im.cap || im.name || '')}"><img src="${thumbURL(im)}" alt="${esc(im.cap || '')}" loading="lazy">${im.cap ? `<span class="cap">${esc(im.cap)}</span>` : ''}</button>`).join('')}</div>`
+    : `<div class="rv-empty" style="background:var(--panel)"><b>아직 이미지가 없어요.</b><br>위의 <b>+ 이미지 추가</b>를 누르거나 이미지를 이 창에 끌어다 놓으세요.${folder === '__all' ? '<br>왼쪽 <b>+ 새 폴더</b>로 폴더를 먼저 만들어 두면 나눠 담기 편해요.' : ''}</div>`}</div>`;
+  $('#galInput').onchange = e => { addImages([...e.target.files], folder); e.target.value = ''; };
+  document.querySelectorAll('.ph').forEach(b => b.onclick = () => openViewer(list, +b.dataset.k));
+  if (real){
+    $('#btnRenFolder').onclick = () => folderModal(state.folders.find(f => f.id === folder));
+    $('#btnDelFolder').onclick = async () => {
+      const f = state.folders.find(x => x.id === folder), cnt = list.length;
+      if (!confirm(`"${f.name}" 폴더를 지울까요?${cnt ? `\n안에 있던 이미지 ${cnt}장은 지워지지 않고 "분류 안 함"으로 옮겨져요.` : ''}`)) return;
+      for (const im of list){ im.folder = ''; await DB.put('images', im); }
+      await DB.del('folders', f.id); state.folders = state.folders.filter(x => x.id !== f.id);
+      openGallery('__all'); toast('폴더를 지웠어요');
+    };
+  }
+  renderSide();
+}
+function folderModal(f){
+  showModal(`<h3>${f ? '폴더 이름 바꾸기' : '새 폴더'}</h3>
+    <label>폴더 이름<input id="fdName" class="input" maxlength="40" placeholder="예: 혀뉴 팬아트" value="${esc(f ? f.name : '')}"></label>
+    <div class="modal-actions"><button class="btn" data-close>취소</button><button class="btn primary" id="fdSave">${f ? '바꾸기' : '만들기'}</button></div>`);
+  $('#fdName').focus();
+  $('#fdName').onkeydown = e => { if (e.key === 'Enter') $('#fdSave').click(); };
+  $('#fdSave').onclick = async () => {
+    const name = $('#fdName').value.trim(); if (!name) return toast('폴더 이름을 써 주세요');
+    let x = f;
+    if (x) x.name = name; else { x = {id: uid(), name, createdAt: Date.now()}; state.folders.push(x); }
+    await DB.put('folders', x); closeModal(true); setTab('images'); openGallery(x.id); toast(f ? '이름을 바꿨어요' : '폴더를 만들었어요');
+  };
+}
+async function addImages(files, folder = '__all'){
+  const target = folder === '__all' ? '' : folder;
+  const imgs = files.filter(f => f.type.startsWith('image/'));
+  if (!imgs.length) return toast('이미지 파일만 넣을 수 있어요');
+  toast(`이미지 ${imgs.length}장 넣는 중…`);
+  const now = Date.now();
+  for (let k = 0; k < imgs.length; k++){
+    const f = imgs[k];
+    const im = {id: uid(), folder: target, cap: '', name: f.name, type: f.type, blob: f, thumb: await makeThumb(f), createdAt: now + k};
+    await DB.put('images', im); state.images.push(im);
+  }
+  setTab('images'); openGallery(folder); toast(`이미지 ${imgs.length}장을 "${folderName(folder === '__all' ? '' : folder)}"에 넣었어요`);
+}
+
+/* 크게 보기 */
+const vw = {list: [], k: 0, url: null};
+function openViewer(list, k){ vw.list = list; vw.k = k; drawViewer(); $('#viewer').hidden = false; }
+function drawViewer(){
+  const im = vw.list[vw.k]; if (!im) return closeViewer();
+  if (vw.url) URL.revokeObjectURL(vw.url);
+  vw.url = URL.createObjectURL(im.blob);
+  const opts = [['', '분류 안 함'], ...state.folders.map(f => [f.id, f.name])];
+  $('#viewer').innerHTML = `
+    <div class="vw-top"><span>${vw.k + 1} / ${vw.list.length}</span><span style="flex:1"></span>
+      <button class="btn" data-v="down">원본 저장</button><button class="btn" data-v="del">삭제</button><button class="btn" data-v="close">닫기 ✕</button></div>
+    <div class="vw-main"><button class="vw-nav" data-v="prev" ${vw.k ? '' : 'disabled'}>‹</button><img src="${vw.url}" alt=""><button class="vw-nav" data-v="next" ${vw.k < vw.list.length - 1 ? '' : 'disabled'}>›</button></div>
+    <div class="vw-bottom"><textarea id="vwCap" rows="2" maxlength="300" placeholder="짧은 설명을 써 두세요 (선택)">${esc(im.cap || '')}</textarea>
+      <label class="field">폴더 <select id="vwFolder">${opts.map(([id, n]) => `<option value="${esc(id)}" ${id === im.folder ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+      <button class="btn primary" data-v="save">설명 저장</button></div>`;
+  $('#vwFolder').onchange = async e => {
+    im.folder = e.target.value; await DB.put('images', im); renderSide(); toast(`"${folderName(im.folder)}"(으)로 옮겼어요`);
+  };
+}
+async function commitCaption(){
+  const im = vw.list[vw.k], ta = $('#vwCap'); if (!im || !ta) return;
+  const v = ta.value.trim(); if (v === (im.cap || '')) return;
+  im.cap = v; await DB.put('images', im); toast('설명을 저장했어요');
+}
+async function moveViewer(d){ const k = vw.k + d; if (k < 0 || k >= vw.list.length) return; await commitCaption(); vw.k = k; drawViewer(); }
+async function closeViewer(){
+  await commitCaption();
+  $('#viewer').hidden = true; $('#viewer').innerHTML = '';
+  if (vw.url){ URL.revokeObjectURL(vw.url); vw.url = null; }
+  if (state.view === 'gallery') openGallery();
+}
+$('#viewer').onclick = async e => {
+  const b = e.target.closest('[data-v]'); if (!b) return;
+  const a = b.dataset.v, im = vw.list[vw.k];
+  if (a === 'close') closeViewer();
+  else if (a === 'prev') moveViewer(-1);
+  else if (a === 'next') moveViewer(1);
+  else if (a === 'save') commitCaption();
+  else if (a === 'down'){ const x = document.createElement('a'); x.href = vw.url; x.download = im.name || 'image'; document.body.appendChild(x); x.click(); x.remove(); }
+  else if (a === 'del'){
+    if (!confirm('이 이미지를 지울까요? 되돌릴 수 없어요.')) return;
+    await DB.del('images', im.id); forgetThumb(im.id);
+    state.images = state.images.filter(x => x.id !== im.id); vw.list = vw.list.filter(x => x.id !== im.id);
+    if (vw.k >= vw.list.length) vw.k = vw.list.length - 1;
+    toast('이미지를 지웠어요'); renderSide();
+    if (vw.list.length) drawViewer(); else closeViewer();
+  }
+};
+document.addEventListener('keydown', e => {
+  if ($('#viewer').hidden || !$('#modal').hidden) return;
+  if (e.target.tagName === 'TEXTAREA' && e.key !== 'Escape') return;
+  if (e.key === 'Escape') closeViewer();
+  else if (e.key === 'ArrowLeft') moveViewer(-1);
+  else if (e.key === 'ArrowRight') moveViewer(1);
+});
+$('#sideImages').onclick = e => {
+  if (e.target.closest('#btnNewFolder')) return folderModal(null);
+  const b = e.target.closest('[data-folder]'); if (b) openGallery(b.dataset.folder);
+};
+$('#imgInput').onchange = e => { addImages([...e.target.files], state.view === 'gallery' ? state.galFolder : '__all'); e.target.value = ''; };
+
+/* ---------- 창(모달) ---------- */
+function showModal(html, onClose){
+  const m = $('#modal'); m.innerHTML = `<div class="modal-card">${html}</div>`; m.hidden = false; state.onModalClose = onClose || null;
+  m.onclick = e => { if (e.target === m || e.target.closest('[data-close]')) closeModal(); };
+}
+function closeModal(done){ $('#modal').hidden = true; const f = state.onModalClose; state.onModalClose = null; if (f && !done) f(); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modal').hidden) closeModal(); });
+function askImportMode(title, addCount){
+  return new Promise(res => {
+    showModal(`<h3>"${esc(title)}" 대화방이 이미 있어요</h3>
+      <p class="muted" style="margin:0">어떻게 넣을까요? 저장한 썰은 어떤 방법이든 그대로 남아요.</p>
+      <button class="btn primary" data-m="merge">새 메시지만 이어 붙이기 (${addCount.toLocaleString()}개 새로 있음)</button>
+      <button class="btn" data-m="replace">새 파일로 전부 바꾸기</button>
+      <button class="btn" data-m="new">따로 새 대화방으로 추가</button>
+      <button class="btn" data-close>취소</button>`, () => res(null));
+    document.querySelectorAll('#modal [data-m]').forEach(b => b.onclick = () => { closeModal(true); res(b.dataset.m); });
+  });
+}
+
+/* ---------- 파일 가져오기 ---------- */
+async function importTexts(items){
+  let lastChat = null;
+  for (const {name, text} of items){
+    const r = parseKakaoPC(text);
+    if (!r.messages.length){ toast(`${name}: 카톡 대화 파일 형식이 아니에요`); continue; }
+    const title = r.title || name.replace(/\.txt$/i, '');
+    const ex = state.chats.find(c => c.title === title);
+    let chat, note;
+    const mode = ex ? await askImportMode(title, newPart(ex.messages, r.messages).length) : 'new';
+    if (!mode) continue;
+    if (mode === 'merge'){
+      let add = newPart(ex.messages, r.messages);
+      if (ex.slim) add = slimMessages(add);
+      chat = {...ex, messages: ex.messages.concat(add), savedAt: r.savedAt, updatedAt: Date.now()};
+      note = `새 메시지 ${add.length.toLocaleString()}개를 이어 붙였어요`;
+    } else {
+      const slim = mode === 'replace' ? !!ex.slim : S.slim;
+      const msgs = slim ? slimMessages(r.messages) : r.messages;
+      if (!msgs.length){ toast('썰 후보를 찾지 못해서 저장할 게 없어요. 설정의 이름을 확인해 주세요.'); continue; }
+      chat = mode === 'replace'
+        ? {...ex, messages: msgs, savedAt: r.savedAt, updatedAt: Date.now()}
+        : {id: uid(), title, me: '', slim, savedAt: r.savedAt, messages: msgs, createdAt: Date.now(), updatedAt: Date.now()};
+      if (!chat.me) chat.me = guessMe({title, messages: r.messages});
+      note = slim ? `대화 ${r.messages.length.toLocaleString()}개 중 썰 주변 ${msgs.length.toLocaleString()}개만 저장했어요` : `대화 ${msgs.length.toLocaleString()}개를 불러왔어요`;
+    }
+    await DB.put('chats', chat);
+    state.chats = [chat, ...state.chats.filter(c => c.id !== chat.id)];
+    lastChat = chat; toast(`"${title}" ${note}`);
+  }
+  if (lastChat){ setTab('chats'); openReview(lastChat.id); }
+}
+async function importFiles(files){
+  const items = [];
+  for (const f of files){ if (!/\.txt$/i.test(f.name) && f.type !== 'text/plain'){ toast(`${f.name}: .txt 파일만 넣을 수 있어요`); continue; } items.push({name: f.name, text: await readFileText(f)}); }
+  await importTexts(items);
+}
+$('#fileInput').onchange = e => { importFiles([...e.target.files]); e.target.value = ''; };
+let dragDepth = 0;
+window.addEventListener('dragenter', e => { e.preventDefault(); dragDepth++; document.body.classList.add('dragging'); });
+window.addEventListener('dragleave', () => { if (--dragDepth <= 0){ dragDepth = 0; document.body.classList.remove('dragging'); } });
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('drop', e => {
+  e.preventDefault(); dragDepth = 0; document.body.classList.remove('dragging');
+  const files = [...e.dataTransfer.files]; if (!files.length) return;
+  const imgs = files.filter(f => f.type.startsWith('image/')), rest = files.filter(f => !f.type.startsWith('image/'));
+  if (imgs.length) addImages(imgs, state.view === 'gallery' ? state.galFolder : '__all');
+  if (rest.length) importFiles(rest);
+});
+
+/* ---------- 예시 대화 (지어낸 내용) ---------- */
+const SAMPLE = `민지 님과 카카오톡 대화
+저장한 날짜 : 2025-03-04 22:10:31
+
+--------------- 2025년 3월 2일 일요일 ---------------
+[민지] [오후 3:12] 오늘 점심 뭐 먹었어?
+[도윤] [오후 3:12] 김치찌개
+[민지] [오후 3:13] 아 맛있겠다
+[도윤] [오후 3:20] 근데 갑자기 생각났는데
+[도윤] [오후 3:20] 도현이는 유민이가 다른 애랑 웃고 있으면 아무 말 안 하고 옆에 가서 서 있을 것 같음
+[민지] [오후 3:21] ㅠㅠㅠㅠ 미쳤다
+[민지] [오후 3:21] 말은 안 하는데 표정이 다 말하고 있음
+[도윤] [오후 3:22] 유민이는 그거 알고 일부러 더 웃을 듯
+[민지] [오후 3:22] 혀뉴 진짜 왜 이래
+[도윤] [오후 3:23] 그러다 도현이가 유민이 손목 잡고 끌고 나감
+[민지] [오후 3:23] 아 그리고
+나 내일 9시 수업이라 일찍 자야 됨
+[도윤] [오후 3:24] ㅇㅋ
+[민지] [오후 3:24] 엄마가 반찬 보내 준대
+[도윤] [오후 3:25] 부럽다
+[민지] [오후 6:40] 아까 하던 거 마저 해
+[민지] [오후 6:41] 끌고 나가서 뭐라고 해
+[도윤] [오후 6:43] 도현이: 재밌냐
+유민: 응 재밌는데?
+[민지] [오후 6:43] ㅋㅋㅋㅋㅋㅋㅋ 유민이 여우
+[도윤] [오후 6:45] 둘이 그러고 결국 같이 떡볶이 먹으러 감
+[민지] [오후 6:46] 완벽한 결말
+--------------- 2025년 3월 3일 월요일 ---------------
+[도윤] [오전 12:05] 자?
+[민지] [오전 12:06] 아니 왜
+[도윤] [오전 12:06] 내일 발표 자료 다 했어?
+[민지] [오전 12:07] ...방금 생각남
+[도윤] [오전 12:07] ㅋㅋㅋㅋ 화이팅
+[민지] [오전 8:50] 지하철 사람 너무 많아
+[도윤] [오전 8:51] 힘내
+[민지] [오후 12:30] 발표 끝!!
+[도윤] [오후 12:31] 수고했어
+[민지] [오후 12:32] 점심은 학식
+[도윤] [오후 12:33] 오늘 메뉴 뭔데
+[민지] [오후 12:33] 돈가스
+[도윤] [오후 12:34] 굿
+[민지] [오후 12:40] 교수님이 다음 주에 퀴즈 본대
+[도윤] [오후 12:41] 헐
+[민지] [오후 12:41] 범위도 안 알려 줌
+[도윤] [오후 12:42] 너무하다
+[민지] [오후 1:10] 집 가는 중
+[도윤] [오후 1:11] 조심히 가
+[민지] [오후 1:15] 고마워
+[도윤] [오후 1:16] 저녁에 영화 볼래?
+[민지] [오후 1:17] 좋아
+[민지] [오후 1:18] 몇 시?
+[도윤] [오후 1:19] 7시
+--------------- 2025년 3월 4일 화요일 ---------------
+[민지] [오후 9:41] 갑자기 생각남 유민이 감기 걸리면 도현이 죽 끓여 올 듯
+[도윤] [오후 9:42] 근데 맛없음
+[민지] [오후 9:42] ㅋㅋㅋㅋ 그래도 다 먹는 유민이
+[도윤] [오후 9:43] https://example.com 이 노래 혀뉴 테마곡임`;
+$('#btnSample').onclick = () => importTexts([{name: '예시.txt', text: SAMPLE}]);
+
+/* ---------- 백업 ---------- */
+$('#btnBackup').onclick = async () => {
+  if (!state.chats.length && !state.stories.length && !state.images.length) return toast('아직 백업할 내용이 없어요');
+  const d = new Date();
+  if (state.images.length) toast('이미지를 백업 파일에 담는 중…');
+  // 이미지가 많아도 버틸 수 있게 조각조각 이어 붙여요
+  const head = JSON.stringify({app: 'ssul-archive', v: 3, exportedAt: d.toISOString(), chats: state.chats, stories: state.stories, meta: await DB.all('meta'), folders: state.folders});
+  const parts = [head.slice(0, -1), ',"images":['];
+  for (let k = 0; k < state.images.length; k++){
+    const {blob, thumb, ...rest} = state.images[k];
+    parts.push((k ? ',' : '') + JSON.stringify({...rest, data: await blobToBase64(blob)}));
+  }
+  parts.push(']}');
+  download(`썰보관함-백업-${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}.json`, parts, 'application/json');
+};
+function blobToBase64(blob){
+  return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
+}
+function base64ToBlob(b64, type){
+  const bin = atob(b64), u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return new Blob([u], {type: type || 'image/png'});
+}
+$('#restoreInput').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  let data; try { data = JSON.parse(await f.text()); } catch { return toast('백업 파일을 읽을 수 없어요'); }
+  if (!data || data.app !== 'ssul-archive') return toast('썰 보관함 백업 파일이 아니에요');
+  const cs = data.chats || [], ss = data.stories || [], ms = data.meta || [], fs = data.folders || [], is = data.images || [];
+  if (!confirm(`대화방 ${cs.length}개, 썰 ${ss.length}개${is.length ? `, 이미지 ${is.length}장` : ''}을 불러올까요?\n같은 항목이 있으면 백업 내용으로 바뀌어요.`)) return;
+  for (const c of cs) await DB.put('chats', c);
+  for (const s of ss) await DB.put('stories', s);
+  for (const m of ms) await DB.put('meta', m);
+  for (const f of fs) await DB.put('folders', f);
+  if (is.length) toast('이미지 불러오는 중…');
+  for (const x of is){
+    const {data: b64, ...rest} = x; if (!b64) continue;
+    const blob = base64ToBlob(b64, rest.type);
+    forgetThumb(rest.id);
+    await DB.put('images', {...rest, blob, thumb: await makeThumb(blob)});
+  }
+  await loadAll(); renderEmpty(); setTab('chats'); toast('백업을 불러왔어요');
+};
+
+/* ---------- 시작 ---------- */
+// 문제가 생기면 조용히 멈추지 말고 화면에 알려 줘요
+window.addEventListener('error', e => toast('문제가 생겼어요: ' + (e.message || '알 수 없는 오류')));
+window.addEventListener('unhandledrejection', e => toast('문제가 생겼어요: ' + ((e.reason && e.reason.message) || e.reason || '알 수 없는 오류')));
+async function loadAll(){
+  state.chats = (await DB.all('chats')).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  state.stories = (await DB.all('stories')).sort((a, b) => b.createdAt - a.createdAt);
+  state.images = await DB.all('images');
+  state.folders = (await DB.all('folders')).sort((a, b) => a.createdAt - b.createdAt);
+  const saved = await DB.get('meta', 'settings');
+  if (saved){
+    const {id, ...rest} = saved; S = {...DEFAULTS, ...rest};
+    if (!rest.v || rest.v < 3){ S.tones = [...new Set([...S.tones, ...TONES_V3])]; S.v = 3; await saveSettings(); }   // 새 말끝 표현 추가
+  }
+}
+$('#btnSettings').onclick = openSettings;
+document.querySelector('.tabs').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  setTab(b.dataset.tab);
+  if (b.dataset.tab === 'images' && !isPhone()) openGallery(); else if (state.view === 'gallery') renderEmpty();
+};
+$('#btnHome').onclick = () => { if (state.view === 'gallery') setTab('images'); renderEmpty(); };
+$('#sideChats').onclick = e => { const b = e.target.closest('[data-chat]'); if (b) openChat(b.dataset.chat); };
+$('#storyList').onclick = e => { const b = e.target.closest('[data-story]'); if (b) openStory(b.dataset.story); };
+$('#storyFilter').oninput = renderStoryList;
+(async () => {
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch {}   // 브라우저가 저장한 내용을 함부로 지우지 않게 부탁해요
+  try { await DB.open(); }
+  catch { DB.useMemory(); $('.note').innerHTML = '⚠️ 이 창에서는 브라우저 저장소를 쓸 수 없어서 <b>창을 닫으면 내용이 사라져요.</b> 크롬이나 엣지 일반 창에서 열어 주세요. (전체 백업 저장은 돼요)'; }
+  await loadAll(); renderEmpty();
+})();
+</script>
+</body>
+</html>
