@@ -144,14 +144,34 @@ mark.nm{background:#d9ccff}
 .modal-actions{display:flex;justify-content:flex-end;gap:6px}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(20px);background:#1f2937;color:#fff;padding:9px 16px;border-radius:10px;opacity:0;transition:.2s;pointer-events:none;z-index:60;font-size:13px}
 #toast.show{opacity:1;transform:translateX(-50%)}
+/* 위쪽 줄: 왼쪽 메뉴·뒤로가기, 오른쪽 동기화 */
+.top-left{display:flex;align-items:center;gap:6px;min-width:0}
+.icon-btn{display:inline-grid;place-items:center;width:36px;height:36px;border:0;background:none;border-radius:8px;cursor:pointer;padding:0;color:var(--text);flex-shrink:0}
+.icon-btn:hover{background:#f0f2f5}
+.icon-btn svg{width:22px;height:22px}
 #btnHome{display:none}
+/* 대화방은 메뉴에서 열 때만 탭에 보여요 */
+.tabs button[data-tab=chats]:not(.on){display:none}
+body:not(.tab-chats) .note:not(.warn){display:none}
+/* 햄버거 메뉴 */
+.drawer{position:fixed;inset:0;z-index:58;background:rgba(15,20,30,.4)}
+.drawer-panel{position:absolute;top:0;left:0;bottom:0;width:min(280px,82%);background:var(--panel);box-shadow:4px 0 20px rgba(0,0,0,.18);display:flex;flex-direction:column;padding:10px;gap:2px;overflow:auto;animation:slidein .18s ease-out}
+@keyframes slidein{from{transform:translateX(-100%)}to{transform:none}}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;padding:4px 4px 10px}
+.drawer h4{margin:12px 8px 4px;font-size:12px;color:var(--muted);font-weight:600}
+.menu-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:none;border-radius:8px;padding:11px 10px;cursor:pointer;font-size:15px}
+.menu-item:hover{background:#f3f4f6}
+.menu-item.on{background:#e8ecff;color:var(--accent);font-weight:600}
+.menu-item small{margin-left:auto;color:var(--muted);font-size:12px;font-weight:400}
+.drawer hr{border:0;border-top:1px solid var(--line);margin:8px 4px}
 @media(max-width:760px){
   /* 핸드폰: 목록과 내용을 한 화면씩 번갈아 보여 줘요 */
   .top{padding:8px 10px}
   .brand{white-space:nowrap;font-size:16px}
   .top .btn{padding:5px 8px;font-size:12px}
-  #btnHome{display:inline-flex}
+  #btnHome{display:inline-grid}
   body:not(.viewing) #btnHome{display:none}
+  body.viewing #btnMenu{display:none}
   .layout{flex-direction:column}
   .side{width:auto;flex:1;border-right:0}
   body.viewing .side{display:none}
@@ -166,29 +186,40 @@ mark.nm{background:#d9ccff}
 </head>
 <body>
 <header class="top">
-  <div class="brand">썰 <span>보관함</span></div>
-  <div class="top-actions">
-    <button class="btn" id="btnHome">☰ 목록</button>
-    <button class="btn" id="btnSync" title="폰과 컴퓨터를 자동으로 맞춰요">☁️ 동기화</button>
-    <button class="btn" id="btnSettings">썰 찾기 설정</button>
-    <button class="btn" id="btnBackup" title="대화방, 썰, 이미지, 설정을 모두 JSON 파일 하나로 저장해요">전체 백업 저장</button>
-    <label class="btn" title="저장해 둔 백업 파일을 불러와요">백업 불러오기<input type="file" id="restoreInput" hidden></label>
+  <div class="top-left">
+    <button class="icon-btn" id="btnHome" title="목록으로" aria-label="목록으로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="icon-btn" id="btnMenu" title="메뉴" aria-label="메뉴"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <div class="brand">썰 <span>보관함</span></div>
   </div>
+  <button class="btn" id="btnSync" title="폰과 컴퓨터를 자동으로 맞춰요">☁️ 동기화</button>
 </header>
+<div id="drawer" class="drawer" hidden>
+  <nav class="drawer-panel">
+    <div class="drawer-head"><div class="brand">썰 <span>보관함</span></div><button class="icon-btn" data-close-menu aria-label="닫기">✕</button></div>
+    <button class="menu-item" data-menu-tab="stories">📖 썰 <small id="menuStoryCount"></small></button>
+    <button class="menu-item" data-menu-tab="images">🖼️ 이미지 <small id="menuImageCount"></small></button>
+    <button class="menu-item" data-menu-tab="chats">💬 대화방 <small id="menuChatCount"></small></button>
+    <hr>
+    <h4>관리</h4>
+    <button class="menu-item" id="btnSettings">⚙️ 썰 찾기 설정</button>
+    <button class="menu-item" id="btnBackup" title="대화방, 썰, 이미지, 설정을 모두 JSON 파일 하나로 저장해요">💾 전체 백업 저장</button>
+    <label class="menu-item" title="저장해 둔 백업 파일을 불러와요">📂 백업 불러오기<input type="file" id="restoreInput" hidden></label>
+  </nav>
+</div>
 <div class="layout">
   <aside class="side">
     <div class="tabs">
-      <button data-tab="chats" class="on">대화방</button>
-      <button data-tab="stories">썰 <span id="storyCount"></span></button>
+      <button data-tab="stories" class="on">썰 <span id="storyCount"></span></button>
       <button data-tab="images">이미지 <span id="imageCount"></span></button>
+      <button data-tab="chats">대화방</button>
     </div>
-    <div id="sideChats" class="side-list"></div>
-    <div id="sideStories" class="side-list" hidden>
+    <div id="sideChats" class="side-list" hidden></div>
+    <div id="sideStories" class="side-list">
       <input id="storyFilter" class="input" placeholder="제목·태그로 찾기">
       <div id="storyList" style="margin-top:6px"></div>
     </div>
     <div id="sideImages" class="side-list" hidden></div>
-    <div class="drop" id="drop">
+    <div class="drop" id="drop" hidden>
       <p><b>카톡 대화 파일(.txt)</b>을<br>여기에 끌어다 놓거나</p>
       <label class="btn primary">파일 고르기<input type="file" id="fileInput" accept=".txt,text/plain" multiple hidden></label>
       <div><button class="link" id="btnSample">예시 대화로 해보기</button></div>
@@ -413,7 +444,7 @@ function newPart(old, neu){
 
 /* ---------- 상태 ---------- */
 const state = { chats: [], stories: [], images: [], folders: [], galFolder: '__all', view: null, cur: null, story: null, win: {start:0, end:0},
-  query: '', selecting: false, selA: null, selB: null, mask: false, onModalClose: null, rv: null };
+  tab: 'stories', query: '', selecting: false, selA: null, selB: null, mask: false, onModalClose: null, rv: null };
 
 /* ---------- 왼쪽 목록 ---------- */
 const isPhone = () => matchMedia('(max-width:760px)').matches;
@@ -426,6 +457,9 @@ function renderSide(){
   renderStoryList(); renderFolderList();
   $('#storyCount').textContent = state.stories.length ? `(${state.stories.length})` : '';
   $('#imageCount').textContent = state.images.length ? `(${state.images.length})` : '';
+  $('#menuStoryCount').textContent = state.stories.length || '';
+  $('#menuImageCount').textContent = state.images.length || '';
+  $('#menuChatCount').textContent = state.chats.length || '';
 }
 function renderStoryList(){
   const f = $('#storyFilter').value.trim().toLowerCase();
@@ -434,12 +468,20 @@ function renderStoryList(){
     ? list.map(s => `<button class="item ${state.view==='story'&&state.story&&state.story.id===s.id?'on':''}" data-story="${s.id}">
         <b>${esc(s.title)}</b><small>${esc(s.chatTitle)} · ${fmtShort(s.msgs[0].d)} · ${s.msgs.length}개</small>
         ${s.tags.length ? `<div class="chips">${s.tags.map(t => `<span class="chip">#${esc(t)}</span>`).join('')}</div>` : ''}</button>`).join('')
-    : `<p class="muted" style="padding:8px">${state.stories.length ? '찾는 썰이 없어요.' : '아직 저장한 썰이 없어요.<br>대화방에서 "썰 모아보기"를 눌러 보세요.'}</p>`;
+    : `<p class="muted" style="padding:8px">${state.stories.length ? '찾는 썰이 없어요.' : '아직 저장한 썰이 없어요.<br>메뉴(☰) → 대화방에서 "썰 모아보기"를 눌러 보세요.'}</p>`;
 }
 function setTab(tab){
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   $('#sideChats').hidden = tab !== 'chats'; $('#sideStories').hidden = tab !== 'stories'; $('#sideImages').hidden = tab !== 'images';
-  $('#drop').hidden = tab === 'images'; $('#dropImg').hidden = tab !== 'images';
+  $('#drop').hidden = tab !== 'chats'; $('#dropImg').hidden = tab !== 'images';
+  document.body.classList.toggle('tab-chats', tab === 'chats');
+  state.tab = tab;
+}
+// 메뉴에서 목록 바꾸기
+function goTab(tab){
+  setTab(tab);
+  if (tab === 'images' && !isPhone()) openGallery();
+  else if (isPhone() || state.view === 'gallery') renderEmpty();
 }
 
 /* ---------- 처음 화면 ---------- */
@@ -450,12 +492,12 @@ function renderEmpty(){
     <div class="box"><b>카톡에서 대화 파일 받는 법</b>
       <ul><li><b>PC 카톡:</b> 대화방 오른쪽 위 메뉴(≡) → <b>대화 내용</b> → <b>대화 내보내기</b></li>
       <li><b>휴대폰 카톡:</b> 대화방 메뉴(≡) → 설정(⚙) → <b>대화 내용 내보내기</b> → 텍스트만 보내기 → 컴퓨터로 옮기기</li></ul>
-      받은 <b>.txt</b> 파일을 왼쪽 상자에 끌어다 놓으면 돼요. PC, 아이폰, 안드로이드 형식을 모두 읽어요.</div>
+      받은 <b>.txt</b> 파일을 메뉴(☰) → <b>대화방</b>의 상자에 끌어다 놓으면 돼요. PC, 아이폰, 안드로이드 형식을 모두 읽어요.</div>
     <div class="box"><b>썰 모아보기</b>
       <ul><li><b>${S.names.map(esc).join(', ')}</b>${S.names.length ? '이(가) 나온 메시지를 찾아 썰 후보로 묶어 줘요.' : ' 캐릭터 이름을 설정에서 넣어 주세요.'}</li>
       <li>썰 사이에 낀 일상 대화는 접혀 있어요. 말풍선을 눌러 빼거나 넣고 <b>썰로 저장</b>을 누르면 끝이에요.</li>
-      <li>이름과 기준은 위쪽 <b>썰 찾기 설정</b>에서 바꿀 수 있어요.</li></ul></div>
-    <p class="muted">대화 파일과 썰은 이 컴퓨터의 이 브라우저에만 저장돼요. 브라우저 데이터를 지우면 사라지니 가끔 <b>전체 백업 저장</b>을 눌러 두세요.</p>
+      <li>이름과 기준은 메뉴(☰) → <b>썰 찾기 설정</b>에서 바꿀 수 있어요.</li></ul></div>
+    <p class="muted">대화 파일과 썰은 이 컴퓨터의 이 브라우저에만 저장돼요. 브라우저 데이터를 지우면 사라지니 가끔 메뉴(☰) → <b>전체 백업 저장</b>을 눌러 두세요.</p>
   </div>`;
   renderSide();
 }
@@ -637,7 +679,7 @@ function saveStoryModal(c, idx, {onCancel, onSaved, defTitle = '', defTags = ''}
       tags: splitList($('#stTags').value), memo: $('#stMemo').value.trim(),
       msgs: M.map(m => ({...m})), createdAt: Date.now() };
     await DB.put('stories', s); state.stories.unshift(s);
-    closeModal(true); renderSide(); toast('썰을 저장했어요 · 왼쪽 "썰" 탭에서 볼 수 있어요');
+    closeModal(true); renderSide(); toast('썰을 저장했어요 · "썰" 탭에서 볼 수 있어요');
     if (onSaved) onSaved(s);
   };
 }
@@ -1212,7 +1254,7 @@ $('#restoreInput').onchange = async e => {
     forgetThumb(rest.id);
     await DB.put('images', {...rest, blob, thumb: await makeThumb(blob)});
   }
-  await loadAll(); renderEmpty(); setTab('chats'); toast('백업을 불러왔어요');
+  await loadAll(); renderEmpty(); setTab('stories'); toast('백업을 불러왔어요');
 };
 
 /* ---------- ☁️ 기기끼리 동기화 (GitHub 비공개 저장소) ----------
@@ -1541,13 +1583,27 @@ document.querySelector('.tabs').onclick = e => {
   if (b.dataset.tab === 'images' && !isPhone()) openGallery(); else if (state.view === 'gallery') renderEmpty();
 };
 $('#btnHome').onclick = () => { if (state.view === 'gallery') setTab('images'); renderEmpty(); };
+/* 햄버거 메뉴 */
+const openMenu = () => {
+  document.querySelectorAll('[data-menu-tab]').forEach(b => b.classList.toggle('on', b.dataset.menuTab === state.tab));
+  $('#drawer').hidden = false;
+};
+const closeMenu = () => { $('#drawer').hidden = true; };
+$('#btnMenu').onclick = openMenu;
+$('#drawer').onclick = e => {
+  if (e.target === e.currentTarget || e.target.closest('[data-close-menu]')) return closeMenu();
+  const t = e.target.closest('[data-menu-tab]');
+  if (t){ closeMenu(); goTab(t.dataset.menuTab); return; }
+  if (e.target.closest('.menu-item')) closeMenu();   // 설정·백업 항목을 누르면 메뉴는 닫혀요
+};
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#drawer').hidden) closeMenu(); });
 $('#sideChats').onclick = e => { const b = e.target.closest('[data-chat]'); if (b) openChat(b.dataset.chat); };
 $('#storyList').onclick = e => { const b = e.target.closest('[data-story]'); if (b) openStory(b.dataset.story); };
 $('#storyFilter').oninput = renderStoryList;
 (async () => {
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch {}   // 브라우저가 저장한 내용을 함부로 지우지 않게 부탁해요
   try { await DB.open(); }
-  catch { DB.useMemory(); $('.note').innerHTML = '⚠️ 이 창에서는 브라우저 저장소를 쓸 수 없어서 <b>창을 닫으면 내용이 사라져요.</b> 크롬이나 엣지 일반 창에서 열어 주세요. (전체 백업 저장은 돼요)'; }
+  catch { DB.useMemory(); $('.note').classList.add('warn'); $('.note').innerHTML = '⚠️ 이 창에서는 브라우저 저장소를 쓸 수 없어서 <b>창을 닫으면 내용이 사라져요.</b> 크롬이나 엣지 일반 창에서 열어 주세요. (전체 백업 저장은 돼요)'; }
   await loadAll(); renderEmpty();
   if (Sync.on()){ setSyncStatus('ok'); syncNow(); }
 })();
