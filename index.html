@@ -169,6 +169,7 @@ mark.nm{background:#d9ccff}
   <div class="brand">썰 <span>보관함</span></div>
   <div class="top-actions">
     <button class="btn" id="btnHome">☰ 목록</button>
+    <button class="btn" id="btnSync" title="폰과 컴퓨터를 자동으로 맞춰요">☁️ 동기화</button>
     <button class="btn" id="btnSettings">썰 찾기 설정</button>
     <button class="btn" id="btnBackup" title="대화방, 썰, 이미지, 설정을 모두 JSON 파일 하나로 저장해요">전체 백업 저장</button>
     <label class="btn" title="저장해 둔 백업 파일을 불러와요">백업 불러오기<input type="file" id="restoreInput" hidden></label>
@@ -1214,6 +1215,307 @@ $('#restoreInput').onchange = async e => {
   await loadAll(); renderEmpty(); setTab('chats'); toast('백업을 불러왔어요');
 };
 
+/* ---------- ☁️ 기기끼리 동기화 (GitHub 비공개 저장소) ----------
+   저장소 안 모양: chats/<id>.json, stories/<id>.json, meta/<id>.json, folders/<id>.json,
+   images/<id>.json(설명·폴더), blobs/<id>(이미지 원본), tombs.json(지운 기록)
+   항목마다 마지막으로 바꾼 시각(_u)을 적어 두고, 양쪽에서 바뀌면 더 나중에 바꾼 쪽을 남겨요.
+   열쇠와 동기화 기록은 이 기기 브라우저(localStorage)에만 두고 백업 파일에는 넣지 않아요. */
+const SYNC_STORES = ['chats', 'stories', 'meta', 'folders', 'images'];
+const LS = {
+  get(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  del(k){ try { localStorage.removeItem(k); } catch {} },
+};
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const pathOf = (store, id) => `${store}/${encodeURIComponent(id)}.json`;
+const blobPath = id => `blobs/${encodeURIComponent(id)}`;
+function parsePath(p){ const m = p.match(/^(chats|stories|meta|folders|images)\/(.+)\.json$/); return m ? {store: m[1], id: decodeURIComponent(m[2])} : null; }
+const emptyBase = () => ({head: null, tree: null, files: {}, at: 0});
+const Sync = {
+  cfg: LS.get('ssul-sync-cfg', null),        // {repo, token, branch}
+  base: LS.get('ssul-sync-base', emptyBase()), // 마지막으로 맞춘 저장소 모습
+  dirty: LS.get('ssul-sync-dirty', {}),      // 올려야 할 것 {경로: 바꾼 시각}
+  tombs: LS.get('ssul-sync-tombs', {}),      // 지운 것 {경로: 지운 시각}
+  tombsDirty: LS.get('ssul-sync-tombs-dirty', false),
+  busy: false, again: false, timer: null, status: 'off', msg: '',
+  on(){ return !!(this.cfg && this.cfg.token && this.cfg.repo); },
+  save(){ LS.set('ssul-sync-base', this.base); LS.set('ssul-sync-dirty', this.dirty); LS.set('ssul-sync-tombs', this.tombs); LS.set('ssul-sync-tombs-dirty', this.tombsDirty); },
+  mark(p){ this.dirty[p] = Date.now(); this.save(); this.soon(); },
+  soon(ms = 4000){ if (!this.on()) return; clearTimeout(this.timer); this.timer = setTimeout(syncNow, ms); },
+};
+// 저장하거나 지울 때마다 "올려야 함" 표시를 남겨요
+DB.raw = {put: DB.put.bind(DB), del: DB.del.bind(DB)};
+DB.put = async (s, v) => {
+  if (!SYNC_STORES.includes(s)) return DB.raw.put(s, v);
+  v._u = Date.now();
+  await DB.raw.put(s, v);
+  const p = pathOf(s, v.id);
+  delete Sync.tombs[p];
+  Sync.dirty[p] = v._u;
+  if (s === 'images' && !Sync.base.files[blobPath(v.id)]) Sync.dirty[blobPath(v.id)] = v._u;
+  Sync.save(); Sync.soon();
+};
+DB.del = async (s, id) => {
+  await DB.raw.del(s, id);
+  if (!SYNC_STORES.includes(s)) return;
+  const p = pathOf(s, id);
+  delete Sync.dirty[p]; if (s === 'images') delete Sync.dirty[blobPath(id)];
+  Sync.tombs[p] = Date.now(); Sync.tombsDirty = true;
+  Sync.save(); Sync.soon();
+};
+
+async function ghApi(path, opt = {}){
+  for (let tries = 0; ; tries++){
+    let r;
+    try {
+      r = await fetch(`https://api.github.com/repos/${Sync.cfg.repo}${path}`, {
+        method: opt.method || 'GET', cache: 'no-store',
+        headers: {Authorization: 'Bearer ' + Sync.cfg.token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(opt.body ? {'Content-Type': 'application/json'} : {})},
+        body: opt.body ? JSON.stringify(opt.body) : undefined,
+      });
+    } catch (e){ if (tries < 2){ await sleep(2000); continue; } throw Object.assign(new Error('인터넷 연결을 확인해 주세요'), {net: true}); }
+    const wait = +r.headers.get('retry-after') || (r.headers.get('x-ratelimit-remaining') === '0' ? 60 : 0);
+    if ((r.status === 403 || r.status === 429) && wait && tries < 5){   // GitHub가 "잠깐 쉬어"라고 할 때
+      setSyncStatus('busy', `GitHub가 잠깐 쉬래요. ${wait}초 뒤에 이어서 해요`); await sleep(wait * 1000); continue;
+    }
+    if (r.status >= 500 && tries < 2){ await sleep(3000); continue; }
+    if (!r.ok){ let m = ''; try { m = (await r.json()).message || ''; } catch {} throw Object.assign(new Error(m || 'HTTP ' + r.status), {status: r.status}); }
+    return r.status === 204 ? null : r.json();
+  }
+}
+function b64ToBytes(b64){ const bin = atob(b64.replace(/\s/g, '')), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
+async function getBlobText(sha){ const b = await ghApi('/git/blobs/' + sha); return new TextDecoder().decode(b64ToBytes(b.content)); }
+async function getBlobBin(sha, type){ const b = await ghApi('/git/blobs/' + sha); return new Blob([b64ToBytes(b.content)], {type: type || 'image/png'}); }
+function syncErrText(e){
+  if (e.net || !navigator.onLine) return '인터넷에 연결되어 있지 않아요. 연결되면 다시 해요.';
+  if (e.status === 401) return '열쇠가 틀렸거나 기한이 끝났어요. ☁️ 동기화에서 새 열쇠를 넣어 주세요.';
+  if (e.status === 403) return '이 열쇠로는 저장소에 쓸 수 없어요. 열쇠 권한에서 Contents를 "Read and write"로 했는지 확인해 주세요.';
+  if (e.status === 404) return '저장소를 찾을 수 없어요. 저장소 이름과, 열쇠를 만들 때 그 저장소를 골랐는지 확인해 주세요.';
+  return '동기화 중 문제가 생겼어요: ' + (e.message || e);
+}
+function setSyncStatus(kind, msg = ''){
+  Sync.status = kind; Sync.msg = msg;
+  const b = $('#btnSync'); if (!b) return;
+  b.textContent = kind === 'off' ? '☁️ 동기화' : kind === 'busy' ? '☁️ 동기화 중…' : kind === 'err' ? '⚠️ 동기화 안 됨' : '☁️ 동기화됨';
+  b.title = msg || (kind === 'ok' && Sync.base.at ? '마지막 동기화: ' + new Date(Sync.base.at).toLocaleString() : '');
+  b.classList.toggle('danger', kind === 'err');
+}
+
+async function syncNow(){
+  if (!Sync.on()) return;
+  if (Sync.busy){ Sync.again = true; return; }
+  Sync.busy = true; clearTimeout(Sync.timer); setSyncStatus('busy');
+  let pulled = 0;
+  try {
+    const br = Sync.cfg.branch || 'main';
+    for (let round = 0; round < 4; round++){
+      let ref;
+      try { ref = await ghApi(`/git/ref/heads/${br}`); }
+      catch (e){
+        if (e.status !== 409 && e.status !== 404) throw e;
+        // 텅 빈 저장소면 첫 파일을 하나 만들어요
+        await ghApi('/contents/README.md', {method: 'PUT', body: {message: '썰 보관함 동기화 시작', content: btoa('ssul archive sync data')}});
+        continue;
+      }
+      const head = ref.object.sha;
+      if (head !== Sync.base.head){
+        const commit = await ghApi('/git/commits/' + head);
+        const tree = await ghApi(`/git/trees/${commit.tree.sha}?recursive=1`);
+        const files = {}; for (const e of tree.tree) if (e.type === 'blob') files[e.path] = e.sha;
+        const first = !Sync.base.head;
+        pulled += await pullChanges(files, first);
+        Object.assign(Sync.base, {head, tree: commit.tree.sha, files}); Sync.save();
+        if (first) await markAllDirty(files);   // 처음 연결: 저장소에 없는 이 기기 것만 올려요
+      }
+      if (await pushChanges(br)) break;   // 그사이 다른 기기가 올렸으면 다시 받아서 합쳐요
+    }
+    Sync.base.at = Date.now(); Sync.save();
+    if (pulled) await afterPull();
+    setSyncStatus('ok');
+  } catch (e){
+    setSyncStatus('err', syncErrText(e));
+    if (!e.net) toast(syncErrText(e));
+  } finally {
+    Sync.busy = false;
+    if (Sync.again){ Sync.again = false; Sync.soon(1000); }
+    else if (Object.keys(Sync.dirty).length && Sync.status === 'ok') Sync.soon(1000);
+  }
+}
+// first: 처음 연결할 때는 양쪽에 다 있는 항목이면 저장소 것을 따라요 (먼저 연결한 기기 내용이 기준)
+async function pullChanges(files, first){
+  let n = 0;
+  const old = Sync.base.files;
+  // 지운 기록 합치기
+  let remoteTombs = {};
+  if (files['tombs.json']) remoteTombs = files['tombs.json'] === old['tombs.json'] && Sync.remoteTombs ? Sync.remoteTombs : JSON.parse(await getBlobText(files['tombs.json']));
+  Sync.remoteTombs = remoteTombs;
+  for (const [p, t] of Object.entries(remoteTombs)) if (!Sync.tombs[p] || Sync.tombs[p] < t) Sync.tombs[p] = t;
+  Sync.tombsDirty = Object.entries(Sync.tombs).some(([p, t]) => remoteTombs[p] !== t);
+  // 바뀐 항목 받기
+  for (const [p, sha] of Object.entries(files)){
+    if (old[p] === sha) continue;
+    const info = parsePath(p); if (!info) continue;
+    const rec = JSON.parse(await getBlobText(sha));
+    const local = await DB.get(info.store, info.id);
+    if (!first && local && (local._u || 0) >= (rec._u || 0)) continue;  // 이 기기 것이 더 최신
+    if (Sync.tombs[p] && Sync.tombs[p] >= (rec._u || 0)) continue;     // 이미 지운 것
+    if (info.store === 'images'){
+      const bp = blobPath(info.id);
+      let blob = local && local.blob, thumb = local && local.thumb;
+      if (!blob || (files[bp] && files[bp] !== old[bp])){
+        if (!files[bp]) continue;
+        setSyncStatus('busy', `이미지 받는 중… ${n + 1}`);
+        blob = await getBlobBin(files[bp], rec.type); thumb = await makeThumb(blob); forgetThumb(info.id);
+      }
+      Object.assign(rec, {blob, thumb});
+    }
+    await DB.raw.put(info.store, rec);
+    delete Sync.dirty[p];
+    n++; setSyncStatus('busy', `받는 중… ${n}`);
+  }
+  // 다른 기기에서 지운 것 지우기
+  for (const [p, t] of Object.entries(Sync.tombs)){
+    const info = parsePath(p); if (!info) continue;
+    const local = await DB.get(info.store, info.id);
+    if (local && (local._u || 0) <= t){ await DB.raw.del(info.store, info.id); delete Sync.dirty[p]; if (info.store === 'images'){ delete Sync.dirty[blobPath(info.id)]; forgetThumb(info.id); } n++; }
+  }
+  Sync.save();
+  return n;
+}
+async function entryFor(p){
+  if (p.startsWith('blobs/')){
+    const im = await DB.get('images', decodeURIComponent(p.slice(6)));
+    return im && im.blob ? {encoding: 'base64', content: await blobToBase64(im.blob), size: im.blob.size} : null;
+  }
+  const info = parsePath(p); if (!info) return null;
+  const rec = await DB.get(info.store, info.id); if (!rec) return null;
+  const {blob, thumb, ...rest} = rec, txt = JSON.stringify(rest);
+  return {encoding: 'utf-8', content: txt, size: txt.length * 2};
+}
+async function pushChanges(br){
+  const files = Sync.base.files;
+  const queue = Object.entries(Sync.dirty).sort((a, b) => (a[0].startsWith('blobs/') ? 1 : 0) - (b[0].startsWith('blobs/') ? 1 : 0));
+  const dels = [];
+  for (const p of Object.keys(Sync.tombs)){
+    if (Sync.dirty[p]) continue;
+    if (files[p]) dels.push(p);
+    const info = parsePath(p); if (info && info.store === 'images' && files[blobPath(info.id)]) dels.push(blobPath(info.id));
+  }
+  if (!queue.length && !dels.length && !Sync.tombsDirty) return true;
+  const total = queue.length; let done = 0;
+  while (queue.length || dels.length || Sync.tombsDirty){
+    const entries = [], uploaded = {}; let bytes = 0;
+    while (queue.length && entries.length < 40 && bytes < 15e6){   // 한 번에 너무 많이 올리지 않게 나눠요
+      const [p, v] = queue.shift(); done++;
+      const e = await entryFor(p);
+      if (!e){ if (Sync.dirty[p] === v) delete Sync.dirty[p]; continue; }
+      setSyncStatus('busy', `올리는 중… ${done}/${total}`);
+      const b = await ghApi('/git/blobs', {method: 'POST', body: {content: e.content, encoding: e.encoding}});
+      entries.push({path: p, mode: '100644', type: 'blob', sha: b.sha}); uploaded[p] = [b.sha, v]; bytes += e.size;
+    }
+    for (const p of dels.splice(0)) entries.push({path: p, mode: '100644', type: 'blob', sha: null});
+    let tombSha = null;
+    if (Sync.tombsDirty){
+      const b = await ghApi('/git/blobs', {method: 'POST', body: {content: JSON.stringify(Sync.tombs), encoding: 'utf-8'}});
+      entries.push({path: 'tombs.json', mode: '100644', type: 'blob', sha: b.sha}); tombSha = b.sha;
+    }
+    if (!entries.length){ Sync.save(); break; }
+    const tree = await ghApi('/git/trees', {method: 'POST', body: {base_tree: Sync.base.tree, tree: entries}});
+    const commit = await ghApi('/git/commits', {method: 'POST', body: {message: `${/iPhone|iPad|Android/i.test(navigator.userAgent) ? '폰' : '컴퓨터'}에서 동기화`, tree: tree.sha, parents: [Sync.base.head]}});
+    try { await ghApi(`/git/refs/heads/${br}`, {method: 'PATCH', body: {sha: commit.sha}}); }
+    catch (e){ if (e.status === 422 || e.status === 409) return false; throw e; }
+    for (const [p, [sha, v]] of Object.entries(uploaded)){ files[p] = sha; if (Sync.dirty[p] === v) delete Sync.dirty[p]; }
+    for (const e of entries) if (e.sha === null) delete files[e.path];
+    if (tombSha){ files['tombs.json'] = tombSha; Sync.remoteTombs = {...Sync.tombs}; Sync.tombsDirty = false; }
+    Object.assign(Sync.base, {head: commit.sha, tree: tree.sha}); Sync.save();
+  }
+  return true;
+}
+async function afterPull(){
+  const view = state.view, curId = state.cur && state.cur.id, storyId = state.story && state.story.id;
+  await loadAll();
+  const c = curId && state.chats.find(x => x.id === curId);
+  if (c){ state.cur = c; if (state.rv) state.rv.chat = c; }
+  if (!view) renderEmpty();
+  else if (view === 'gallery') openGallery();
+  else if (view === 'story'){ if (state.stories.some(s => s.id === storyId)) openStory(storyId); else renderEmpty(); }
+  else if ((view === 'chat' || view === 'review') && !c) renderEmpty();
+  else renderSide();
+  toast('다른 기기에서 바뀐 내용을 받아왔어요');
+}
+// 처음 연결할 때: 저장소에 아직 없는 이 기기 항목을 "올려야 함"으로 표시해요
+async function markAllDirty(files){
+  const now = Date.now();
+  for (const s of SYNC_STORES) for (const r of await DB.all(s)){
+    const p = pathOf(s, r.id);
+    if (files[p]) continue;
+    Sync.dirty[p] = now;
+    if (s === 'images') Sync.dirty[blobPath(r.id)] = now;
+  }
+  Sync.save();
+}
+function openSyncModal(){
+  const howTo = `<details${Sync.on() ? '' : ' open'}><summary style="cursor:pointer;font-weight:600">열쇠(토큰) 만드는 법</summary>
+    <ol style="margin:6px 0;padding-left:20px;line-height:1.6;font-size:13px">
+      <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub 열쇠 만들기 페이지</a>를 열어요.</li>
+      <li><b>Token name</b>: 썰보관함 / <b>Expiration</b>: 원하는 기간 (끝나면 새로 만들면 돼요)</li>
+      <li><b>Repository access</b> → <b>Only select repositories</b> → 동기화용 저장소 하나만 골라요.</li>
+      <li><b>Permissions</b> → <b>Contents</b>를 <b>Read and write</b>로 바꿔요.</li>
+      <li><b>Generate token</b>을 누르고 나온 <code>github_pat_…</code>을 복사해서 아래에 붙여 넣어요.</li></ol>
+    <small class="muted">폰과 컴퓨터에 같은 열쇠를 넣어도 돼요.</small></details>`;
+  if (!Sync.on()){
+    showModal(`<h3>☁️ 폰·컴퓨터 자동 동기화</h3>
+      <p class="muted" style="margin:0">GitHub <b>비공개 저장소</b>에 대화, 썰, 이미지를 올려 두고 기기끼리 자동으로 맞춰요. 저장소 주인만 볼 수 있어요.</p>
+      <label>동기화용 저장소<input id="syRepo" class="input" placeholder="아이디/저장소이름" value="${esc(LS.get('ssul-sync-lastrepo', ''))}"></label>
+      <label>열쇠 (토큰)<input id="syToken" class="input" type="password" autocomplete="off" placeholder="github_pat_으로 시작해요">
+        <small>이 기기 브라우저에만 저장되고 백업 파일에는 들어가지 않아요. 남이 쓰는 기기에는 넣지 마세요.</small></label>
+      ${howTo}
+      <div class="modal-actions"><button class="btn" data-close>취소</button><button class="btn primary" id="syGo">연결하기</button></div>`);
+    $('#syGo').onclick = async () => {
+      const repo = $('#syRepo').value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\.git$/, '').replace(/\/+$/, '');
+      const token = $('#syToken').value.trim();
+      if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return toast('저장소는 "아이디/저장소이름" 모양으로 써 주세요');
+      if (!token) return toast('열쇠를 붙여 넣어 주세요');
+      Sync.cfg = {repo, token};
+      $('#syGo').disabled = true; $('#syGo').textContent = '확인 중…';
+      let info;
+      try { info = await ghApi(''); }
+      catch (e){ Sync.cfg = null; $('#syGo').disabled = false; $('#syGo').textContent = '연결하기'; return toast(syncErrText(e)); }
+      if (!info.private && !confirm('이 저장소는 공개라서 누구나 내용을 볼 수 있어요. 그래도 연결할까요?')){ Sync.cfg = null; closeModal(true); return; }
+      Sync.cfg.branch = info.default_branch || 'main';
+      LS.set('ssul-sync-cfg', Sync.cfg); LS.set('ssul-sync-lastrepo', repo);
+      Object.assign(Sync, {base: emptyBase(), dirty: {}, tombs: {}, tombsDirty: false, remoteTombs: null}); Sync.save();
+      closeModal(true); toast('연결했어요. 동기화를 시작해요'); syncNow();
+    };
+  } else {
+    const left = Object.keys(Sync.dirty).length;
+    showModal(`<h3>☁️ 폰·컴퓨터 자동 동기화</h3>
+      <div class="preview"><div>저장소: <b>${esc(Sync.cfg.repo)}</b> (비공개)</div>
+        <div>상태: <b>${Sync.status === 'err' ? '⚠️ 안 됨' : Sync.status === 'busy' ? '하는 중' : '켜짐'}</b>${Sync.base.at ? ` · 마지막 동기화 ${new Date(Sync.base.at).toLocaleString()}` : ''}</div>
+        ${left ? `<div>아직 못 올린 것: ${left}개</div>` : ''}
+        ${Sync.status === 'err' ? `<div style="color:var(--danger)">${esc(Sync.msg)}</div>` : ''}</div>
+      <p class="muted" style="margin:0">열 때, 그리고 무언가 바뀌면 몇 초 뒤 자동으로 맞춰요.</p>
+      <label>열쇠 바꾸기 (기한이 끝났을 때)<input id="syToken" class="input" type="password" autocomplete="off" placeholder="새 github_pat_…"></label>
+      ${howTo}
+      <div class="modal-actions"><button class="btn danger" id="syOff">이 기기 연결 끊기</button><span style="flex:1"></span>
+        <button class="btn" data-close>닫기</button><button class="btn primary" id="syNow">지금 동기화</button></div>`);
+    $('#syNow').onclick = () => {
+      const t = $('#syToken').value.trim();
+      if (t){ Sync.cfg.token = t; LS.set('ssul-sync-cfg', Sync.cfg); toast('새 열쇠로 바꿨어요'); }
+      closeModal(true); syncNow();
+    };
+    $('#syOff').onclick = () => {
+      if (!confirm('이 기기의 동기화를 끌까요?\n이 기기에 저장된 썰과 이미지는 그대로 남고, 저장소 내용도 지워지지 않아요.')) return;
+      Sync.cfg = null; for (const k of ['ssul-sync-cfg', 'ssul-sync-base', 'ssul-sync-dirty', 'ssul-sync-tombs', 'ssul-sync-tombs-dirty']) LS.del(k);
+      Object.assign(Sync, {base: emptyBase(), dirty: {}, tombs: {}, tombsDirty: false, remoteTombs: null});
+      closeModal(true); setSyncStatus('off'); toast('동기화를 껐어요');
+    };
+  }
+}
+$('#btnSync').onclick = openSyncModal;
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') Sync.soon(300); });
+window.addEventListener('online', () => Sync.soon(300));
+
 /* ---------- 시작 ---------- */
 // 문제가 생기면 조용히 멈추지 말고 화면에 알려 줘요
 window.addEventListener('error', e => toast('문제가 생겼어요: ' + (e.message || '알 수 없는 오류')));
@@ -1244,6 +1546,7 @@ $('#storyFilter').oninput = renderStoryList;
   try { await DB.open(); }
   catch { DB.useMemory(); $('.note').innerHTML = '⚠️ 이 창에서는 브라우저 저장소를 쓸 수 없어서 <b>창을 닫으면 내용이 사라져요.</b> 크롬이나 엣지 일반 창에서 열어 주세요. (전체 백업 저장은 돼요)'; }
   await loadAll(); renderEmpty();
+  if (Sync.on()){ setSyncStatus('ok'); syncNow(); }
 })();
 </script>
 </body>
